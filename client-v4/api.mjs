@@ -465,10 +465,13 @@ const wholeOf = (value) => (typeof value === 'string' && /^(0|[1-9][0-9]{0,24})$
 /// they are, the accounts and the validators. The four parts are the state's own counters, which the verifier checks
 /// add up to the time elapsed (verifier-v4 `current_rows`): `in_accounts` (on accounts), `staked` (in the staking
 /// pools and on their way out), `not_yet_paid` (the network's bank: new time and fees not yet paid out),
-/// `auction_reserve`. Amounts in micros, as decimal strings. Null when the state lacks one of them.
+/// `auction_reserve`. On a network with the market the state has a fifth, which the same check counts (spec/market.md,
+/// section 3): `in_market`, the seconds the market holds for its orders and trades (`market_micros`). Amounts in
+/// micros, as decimal strings. Null when the state lacks one of them.
 export function chainFigures(state) {
   const genesis = wholeOf(state?.genesis?.genesis_time_micros), time = wholeOf(state?.time_micros);
   const parts = { in_accounts: wholeOf(state?.liquid_total), staked: wholeOf(state?.pos_assets_total), not_yet_paid: wholeOf(state?.bank), auction_reserve: wholeOf(state?.auction_reserve_total) };
+  if (state?.market_micros !== undefined) parts.in_market = wholeOf(state.market_micros);
   if (genesis === null || time === null || time < genesis || Object.values(parts).some((value) => value === null)) return null;
   const supply = Object.values(parts).reduce((sum, value) => sum + value, 0n), accounts = wholeOf(state.account_count);
   return {
@@ -1177,7 +1180,7 @@ export async function createApiService({
       let chain = null, unavailable = null;
       try {
         const figures = chainFigures((await sharedState(selection, client)).state);
-        if (figures) chain = { source: 'state_proof', checked_by: 'this server, with its own trust anchor', ...figures, verify: { query: selection, how: 'SDK: client.getVerifiedState(query) gives the same counters: liquid_total, pos_assets_total, bank and auction_reserve_total, which the verifier checks add up to time_micros less genesis.genesis_time_micros; account_count; pos.active.' } };
+        if (figures) chain = { source: 'state_proof', checked_by: 'this server, with its own trust anchor', ...figures, verify: { query: selection, how: 'SDK: client.getVerifiedState(query) gives the same counters: liquid_total, pos_assets_total, bank and auction_reserve_total, and market_micros on a network with the market, which the verifier checks add up to time_micros less genesis.genesis_time_micros; account_count; pos.active.' } };
         else unavailable = 'state_without_counters';
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 503) throw error;

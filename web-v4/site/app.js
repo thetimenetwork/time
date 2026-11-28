@@ -146,10 +146,22 @@ export function shareText(part, whole) {
   const tenths = (part * 1000n + whole / 2n) / whole;
   return tenths === 0n ? 'less than 0.1%' : `${tenths / 10n}.${tenths % 10n}%`;
 }
+/// The seconds in existence between two reads, for the counter at the top of the page. The chain makes one second a
+/// second, so from an amount it proved (`micros`, read at `provenAt` on this device's clock) the page counts on by
+/// this device's clock: whole seconds, and `counting` true. Once the proof is older than `staleAfter` the page no
+/// longer knows that the chain still runs: it shows the proved amount and counts no further.
+export function supplyNow(micros, provenAt, now, staleAfter = 90000) {
+  if (typeof micros !== 'bigint' || micros < 0n || !Number.isFinite(provenAt) || !Number.isFinite(now)) return null;
+  const age = now - provenAt, counting = age >= 0 && age <= staleAfter;
+  return { seconds: (micros + (counting ? BigInt(Math.floor(age)) * 1000n : 0n)) / 1_000_000n, counting };
+}
 const count = (n, one, many = `${one}s`) => `${groupDigits(String(n))} ${n === 1 ? one : many}`;
 const utcWords = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
 const integer = value => (Number.isSafeInteger(value) && value >= 0 ? value : null);
-const SPLIT = [['in_accounts', 'On accounts'], ['staked', 'Staked in pools'], ['not_yet_paid', 'Not yet paid out'], ['auction_reserve', 'Auction reserve']];
+const SPLIT = [['in_accounts', 'On accounts'], ['staked', 'Staked in pools'], ['in_market', 'In market orders'], ['not_yet_paid', 'Not yet paid out'], ['auction_reserve', 'Auction reserve']];
+/// `in_market` is in the answer only on a network with the market. It and the auction reserve are shown only when
+/// they hold something.
+const SOMETIMES = ['in_market', 'auction_reserve'];
 /// What the page shows of an answer of GET <api>/v1/stats (client-v4/api/openapi.json, Stats), as words and numbers.
 /// Every value is checked; what is missing or malformed is null, and its part of the page says so or keeps quiet.
 export function statsView(body) {
@@ -158,14 +170,14 @@ export function statsView(body) {
   const c = body.chain;
   if (c && typeof c === 'object') {
     const supply = wholeOf(c.supply_micros), elapsed = wholeOf(c.elapsed_micros), genesis = wholeOf(c.genesis_time_micros), height = wholeOf(c.state_height);
-    const parts = SPLIT.map(([key, name]) => ({ key, name, micros: wholeOf(c.supply_parts_micros?.[key]) }));
+    const parts = SPLIT.map(([key, name]) => ({ key, name, micros: key === 'in_market' && c.supply_parts_micros?.[key] === undefined ? 0n : wholeOf(c.supply_parts_micros?.[key]) }));
     if (supply !== null && elapsed !== null && genesis !== null && height !== null && parts.every(p => p.micros !== null)) {
       const accounts = wholeOf(c.accounts);
       view.chain = {
         supply, figure: secondsText(supply), genesisMs: Number(genesis / 1000n), height: groupDigits(height.toString()),
         words: `${durationWords(Number(elapsed / 1000n))} of chain time, at block ${groupDigits(height.toString())}.`,
         check: c.supply_equals_elapsed === true ? 'Equal to the time the chain has run: the chain\'s own counters, read with a proof.' : null,
-        parts: parts.filter(p => p.micros > 0n || p.key !== 'auction_reserve').map(p => ({ ...p, text: `${secondsText(p.micros)} s`, share: shareText(p.micros, supply) })),
+        parts: parts.filter(p => p.micros > 0n || !SOMETIMES.includes(p.key)).map(p => ({ ...p, text: `${secondsText(p.micros)} s`, share: shareText(p.micros, supply) })),
         since: `Since ${utcWords(Number(genesis / 1000n))}`,
         accounts: accounts === null ? null : groupDigits(accounts.toString()), validators: integer(c.validators),
       };
@@ -231,7 +243,19 @@ if (typeof document !== 'undefined') {
 
   // The running clock: from the genesis the chain proved, on this device's clock, once a second while shown.
   let genesisMs = null;
-  const tick = () => { if (genesisMs !== null && !document.hidden) set('running', clockText(Date.now() - genesisMs)); };
+  // The counter at the top: the seconds in existence, from the last amount the chain proved (supplyNow).
+  let proven = null;
+  const HERO_NOTES = { counting: 'Equal to the time the chain has run. Read from the chain with a proof, and counted on by your clock since.', read: 'Read from the chain with a proof.', still: 'As the chain last proved it. This page is waiting for a newer proof.' };
+  const tick = () => {
+    if (document.hidden) return;
+    if (genesisMs !== null) set('running', clockText(Date.now() - genesisMs));
+    const supply = proven && supplyNow(proven.micros, proven.at, Date.now());
+    if (!supply) return;
+    set('hero-supply', groupDigits(supply.seconds.toString()));
+    set('hero-supply-unit', supply.seconds === 1n ? 'second exists right now' : 'seconds exist right now');
+    set('hero-supply-note', !supply.counting ? HERO_NOTES.still : proven.equal ? HERO_NOTES.counting : HERO_NOTES.read);
+    document.querySelector('.live-chip').classList.toggle('still', !supply.counting);
+  };
   setInterval(tick, 1000);
 
   // Where the seconds are: one thin bar split in parts, with a legend that names each and gives its amount.
@@ -283,15 +307,16 @@ if (typeof document !== 'undefined') {
 
   let lastView = null;
   function showStats(view, failed = false) {
-    if (failed) { if (!lastView) set('supply-words', 'The network\'s figures could not be read just now. This page asks again in 30 seconds.'); return; }
+    if (failed) { if (!lastView) { set('supply-words', 'The network\'s figures could not be read just now. This page asks again in 30 seconds.'); set('hero-supply-note', 'The network\'s figures could not be read just now.'); } return; }
     const { chain, activity, holders } = view;
     if (chain) {
+      proven = { micros: chain.supply, at: Date.now(), equal: chain.check !== null };
       set('supply-figure', chain.figure); set('supply-words', chain.words);
       $('supply-check').hidden = !chain.check; set('supply-check-words', chain.check);
       $('supply-split').hidden = false; drawSplit(chain.parts, chain.supply);
       genesisMs = chain.genesisMs; tick(); set('running-since', chain.since);
       set('accounts', chain.accounts ?? '–'); set('validators', chain.validators === null ? '–' : String(chain.validators));
-    } else if (!lastView?.chain) set('supply-words', 'The chain\'s state could not be read with a proof just now. This page asks again in 30 seconds.');
+    } else if (!lastView?.chain) { set('supply-words', 'The chain\'s state could not be read with a proof just now. This page asks again in 30 seconds.'); set('hero-supply-note', 'The chain\'s state could not be read with a proof just now.'); }
     if (activity) {
       set('actions', activity.actions); set('actions-payments', activity.payments); set('moved', activity.moved); set('moved-since', 'Since the first block');
       set('day-payments', activity.day?.payments ?? '–'); set('day-detail', activity.day?.detail ?? ''); set('block-pace', activity.pace ?? '');
@@ -308,8 +333,12 @@ if (typeof document !== 'undefined') {
     }
     lastView = { chain: chain ?? lastView?.chain ?? null, activity: activity ?? lastView?.activity ?? null, holders: holders ?? lastView?.holders ?? null };
   }
+  // The drawings take the width of their place: drawn again when the window changes, and when the reader opens the
+  // part that holds them (closed, a place has no width).
+  const redraw = () => { if (lastView?.chain) drawSplit(lastView.chain.parts, lastView.chain.supply); if (lastDays.length) drawDays(lastDays); };
   let resizing = null;
-  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (lastView?.chain) drawSplit(lastView.chain.parts, lastView.chain.supply); if (lastDays.length) drawDays(lastDays); }, 150); });
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(redraw, 150); });
+  $('more-figures').addEventListener('toggle', redraw);
 
   (async () => {
     let read = null;
@@ -334,7 +363,7 @@ if (typeof document !== 'undefined') {
     }
     $('ends').textContent = endsWords(config.ends);
     if (config.network_name) { $('network-name').textContent = `Network: ${config.network_name}`; $('network-name').hidden = false; }
-    if (!config.api) { live({ ok: false, headline: 'The address of the network\'s service is not set on this page.', detail: '' }); set('supply-words', ''); return; }
+    if (!config.api) { live({ ok: false, headline: 'The address of the network\'s service is not set on this page.', detail: '' }); set('supply-words', ''); set('hero-supply-note', ''); document.querySelector('.live-chip').classList.add('still'); return; }
     const fetcher = globalThis.fetch.bind(globalThis);
     follow(config.api, { doc: document, fetch: fetcher, show: live });
     follow(config.api, { doc: document, fetch: fetcher, path: '/v1/stats', every: STATS_EVERY_MS, words: body => statsView(body), failed: null, show: view => (view ? showStats(view) : showStats(null, true)) });

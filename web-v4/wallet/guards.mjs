@@ -17,6 +17,20 @@ export function formatSeconds(micros) {
   const value = BigInt(micros ?? '0'); const fraction = (value % 1000000n).toString().padStart(6, '0').replace(/0+$/, '');
   return `${value / 1000000n}${fraction ? `.${fraction}` : ''}`;
 }
+/// An amount of a minute or more, read as a length of time: days, hours, minutes, seconds and milliseconds, largest
+/// first, a part that is nothing left out: "4 min 6 s 999 ms", "1 day 2 h", "1,234 days 5 s". Nothing is rounded:
+/// what an amount has beyond a whole millisecond is that millisecond's decimals ("999.5 ms"). Under a minute the
+/// seconds say it as they are: null. A number and its unit are held together by a no-break space, so that a long
+/// amount breaks between its parts and nowhere else.
+export function timeWords(micros) {
+  const value = BigInt(micros ?? '0');
+  if (value < 60000000n) return null;
+  const whole = value / 1000000n, rest = value % 1000000n, days = whole / 86400n;
+  const parts = [[days, days === 1n ? 'day' : 'days'], [whole % 86400n / 3600n, 'h'], [whole % 3600n / 60n, 'min'], [whole % 60n, 's']]
+    .filter(([count]) => count > 0n).map(([count, unit]) => `${count.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}\u00A0${unit}`);
+  if (rest > 0n) { const beyond = (rest % 1000n).toString().padStart(3, '0').replace(/0+$/, ''); parts.push(`${rest / 1000n}${beyond ? `.${beyond}` : ''}\u00A0ms`); }
+  return parts.join(' ');
+}
 /// What the approval window says of a request from a website that is not in one of the forms below: one fixed
 /// sentence, and nothing the website sent (web audit of November 2026, W-1). Before, only the type was checked here,
 /// and the window wrote the website's `to` and `amount` into its own sentence.

@@ -1522,6 +1522,10 @@ test('the figures of a verified state: the seconds that exist add up to the time
     state_height: '3', state_time_micros: '1000000005000', genesis_time_micros: '1000000000000', elapsed_micros: '5000', supply_micros: '5000', supply_equals_elapsed: true,
     supply_parts_micros: { in_accounts: '4700', staked: '200', not_yet_paid: '100', auction_reserve: '0' }, accounts: '9', validators: 3 });
   assert.equal(chainFigures(counters(5000n, { bank: '101' })).supply_equals_elapsed, false);
+  // On a network with the market the seconds it holds are a part of the supply: without them the sum falls short.
+  const withMarket = chainFigures(counters(5000n, { liquid_total: '4650', market_micros: '50' }));
+  assert.deepEqual([withMarket.supply_micros, withMarket.supply_equals_elapsed, withMarket.supply_parts_micros], ['5000', true, { in_accounts: '4650', staked: '200', not_yet_paid: '100', auction_reserve: '0', in_market: '50' }]);
+  assert.equal(chainFigures(counters(5000n, { market_micros: 50 })), null);
   for (const broken of [{ bank: 5 }, { liquid_total: '-1' }, { liquid_total: '01' }, { genesis: {} }, { time_micros: '1' }]) assert.equal(chainFigures(counters(5000n, broken)), null, JSON.stringify(broken));
   assert.equal(chainFigures(null), null);
 });

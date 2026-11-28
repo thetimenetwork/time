@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
-import { checkAddress, plainText, checkDate, readConfig, dateWords, endsWords, timeOfIso, groupDigits, agoWords, statusWords, follow, NOT_ANSWERING, EVERY_MS, KEYS, REQUIRED_KEYS, APP_KEYS, derivedLinks, statsView, secondsText, durationWords, clockText, shareText } from '../web-v4/site/app.js';
+import { checkAddress, plainText, checkDate, readConfig, dateWords, endsWords, timeOfIso, groupDigits, agoWords, statusWords, follow, NOT_ANSWERING, EVERY_MS, KEYS, REQUIRED_KEYS, APP_KEYS, derivedLinks, statsView, secondsText, durationWords, clockText, shareText, supplyNow } from '../web-v4/site/app.js';
+import { beatsOf, reached, sceneOf, createPlayer } from '../web-v4/site/motion.js';
 
 const LINK_KEYS_OF_PAGE = ['wallet', 'faucet', 'explorer', 'blog'];
 const folder = new URL('../web-v4/site/', import.meta.url);
@@ -95,14 +96,21 @@ test('the live figures are asked at most every 10 seconds, and not while the pag
 });
 
 test('the page: exactly its files, nothing loaded from outside its folder, no inline script or style, and the words it must say', async () => {
-  assert.deepEqual((await readdir(folder)).sort(), ['app.js', 'index.html', 'site-config.example.json', 'styles.css']);
-  const html = await file('index.html'), script = await file('app.js'), styles = await file('styles.css');
+  assert.deepEqual((await readdir(folder)).sort(), ['app.js', 'index.html', 'motion.js', 'site-config.example.json', 'styles.css']);
+  const html = await file('index.html'), script = await file('app.js'), motion = await file('motion.js'), styles = await file('styles.css');
   const references = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map(match => match[1]);
-  // Besides its own two files, the menu of the public networks that every page carries: the proxy hands it out by
-  // that name from web-v4/shared (testnet/services.mjs), not from this folder.
-  assert.deepEqual(references.sort(), ['app.js', 'styles.css', 'web-v4/shared/network-menu.js']);
+  // Besides its own three files, the menu of the public networks that every page carries: the proxy hands it out by
+  // that name from web-v4/shared (testnet/services.mjs), not from this folder. A link that starts with # leads to a
+  // part of this page, which must be there.
+  assert.deepEqual(references.filter(to => !to.startsWith('#')).sort(), ['app.js', 'motion.js', 'styles.css', 'web-v4/shared/network-menu.js']);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'an id is written once');
+  for (const to of references.filter(to => to.startsWith('#'))) assert(ids.includes(to.slice(1)), to);
   assert(!/<script(?![^>]*\ssrc=)[^>]*>|<style|\sstyle=|\son[a-z]+=|javascript:|<iframe|<img|<form/i.test(html), 'no inline script, style, handler, frame, image or form');
   assert.match(html, /<script type="module" src="app.js"><\/script>/);
+  assert.match(html, /<script type="module" src="motion.js"><\/script>/);
+  // The script of the pictures imports nothing, writes no markup and no style, asks nothing and keeps nothing.
+  assert(!/^\s*import\s|\bimport\(|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|fetch\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|document\.cookie|cssText|\.style\b|setAttribute\('style'|https?:\/\//m.test(motion));
   // The script imports nothing, writes no markup, and asks only its own settings file and the configured API.
   assert(!/^\s*import\s|\bimport\(|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/m.test(script));
   const literals = [...script.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`]*`/g)].map(match => match[0]);
@@ -111,10 +119,14 @@ test('the page: exactly its files, nothing loaded from outside its folder, no in
   assert.deepEqual([...script.matchAll(/fetch\(([^,)]+)/g)].map(match => match[1]), ["`${api}${path}`", "'site-config.json'"]);
   assert.deepEqual([...script.matchAll(/path(?: =|:) '([^']+)'/g)].map(match => match[1]).sort(), ['/v1/stats', '/v1/status']);
   assert(!/url\(|@import|https?:\/\//.test(styles));
-  for (const words of ['Test network.', 'have no value', 'may be reset at any time', 'has not had its outside audit', 'Create your account', 'Get test time', 'Send some to a friend', 'Sign in to the demo blog', 'Your keys in one minute', 'The backup file', 'Protect my account', 'five recovery words', 'written by hand on paper', 'Look up any account or payment, and check it in your own browser.', 'one for the whole network and not one per person', 'Seconds in existence', 'Who holds time', 'Every person\'s account is shown as Anonymous.', 'its word, not a proof', 'Apps']) assert(html.includes(words), words);
-  // The four steps, the wallet's explanation of keys, and the twelve apps. An app the network may not have (data-app-of)
+  for (const words of ['Test network.', 'have no value', 'may be reset at any time', 'has not had its outside audit', 'Open an account', 'Create your account', 'Get test time', 'Send some to a friend', 'Look up any account or payment, and check it in your own browser.', 'one for the whole network and not one per person', 'Seconds in existence', 'Who holds time', 'Every person\'s account is shown as Anonymous.', 'its word, not a proof', 'Apps']) assert(html.includes(words), words);
+  // What is not real is said where it is shown: the watch is a design, the building blocks are planned, the figures
+  // in the pictures are examples, and the measurements say where they were made.
+  for (const words of ['Design draft. No watch is built.', 'A design only: no watch is built.', 'Planned, not built', '<span class="tag">Example</span>', 'with test bitcoin', 'Measured on a quiet network across three continents.', 'Measured on seven validators across three continents.', 'The pictures on this page are drawings with example figures']) assert(html.includes(words), words);
+  // The action of the page, the three steps, and the twelve apps. An app the network may not have (data-app-of)
   // is hidden by the script when its address is not set; the network's own pages are always offered.
-  assert.equal((html.match(/data-link="/g) || []).length, 17);
+  assert.equal((html.match(/data-link="/g) || []).length, 21);
+  assert.equal((html.match(/data-link="wallet"[^>]*>Open an account</g) || []).length, 3);
   const derived = Object.keys(derivedLinks({}));
   for (const key of html.matchAll(/data-link="([^"]+)"/g)) assert([...LINK_KEYS_OF_PAGE, ...APP_KEYS, ...derived].includes(key[1]), key[1]);
   for (const card of html.matchAll(/data-app-of="([^"]+)"/g)) assert(APP_KEYS.includes(card[1]), card[1]);
@@ -123,8 +135,76 @@ test('the page: exactly its files, nothing loaded from outside its folder, no in
   assert.equal((html.match(/class="app-about"/g) || []).length, 12);
   // The market's card leads to the wallet, and only on a network that has the market (the test bitcoin's address is set).
   assert.deepEqual([derivedLinks({ wallet: 'https://w.example/', test_bitcoin: 'https://f.example/bitcoin/' }).market, derivedLinks({ wallet: 'https://w.example/' }).market, derivedLinks({ test_bitcoin: 'https://f.example/bitcoin/' }).market], ['https://w.example/', null, null]);
-  assert.equal((html.match(/data-app-of="test_bitcoin"/g) || []).length, 2);
+  // With the market's card and the test bitcoin's: the picture of the Swap.
+  assert.equal((html.match(/data-app-of="test_bitcoin"/g) || []).length, 3);
+  assert.match(html, /<div class="feature reveal" data-app-of="test_bitcoin">/);
+  // Each of the four things the page shows says where it stands, in a tag above its name.
+  assert.equal((html.match(/<div class="feature[ "]/g) || []).length, 4);
+  assert.equal((html.match(/<div class="feature-text">\s*<p class="tag(?: draft)?">/g) || []).length, 4);
+  // The pictures that play: each says in words what it shows, hides its parts from a screen reader, is written at
+  // its last step (so it is whole without the script), and has rules in the stylesheet. A reader can stop them, and
+  // one who asked the system for less movement gets none.
+  const scenes = [...html.matchAll(/<div class="scene (\w+)" data-scene data-steps="(\d+)" data-rest="(\d+)" data-step="(\d+)" data-done="([\d ]+)" data-beats="([\d,]+)" role="img" aria-label="([^"]{40,})">\s*<(?:div|svg)[^>]*aria-hidden="true"/g)];
+  assert.deepEqual(scenes.map(scene => scene[1]), ['phone', 'swap', 'site', 'guard', 'watch']);
+  assert.equal((html.match(/data-scene/g) || []).length, scenes.length);
+  for (const [, kind, steps, rest, step, done, beats] of scenes) {
+    const scene = sceneOf({ steps, rest, beats });
+    assert(scene && scene.rest === scene.steps - 1 && String(scene.rest) === step && reached(scene.rest) === done, kind);
+    assert.equal(beats.split(',').length, scene.steps, kind); assert.deepEqual(scene.beats, beats.split(',').map(Number), kind);
+    assert(styles.includes(`.${kind}[data-step="`) && styles.includes(`.${kind}[data-done~="`), kind);
+  }
+  assert.match(html, /<button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="false" hidden>/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ transition: none !important; animation: none !important; \}/);
+  assert.match(styles, /\.motion-paused [^{]*\{ animation-play-state: paused; \}/);
+  // A part that comes into view is never hidden while it waits: the rules for it only play a movement, once the
+  // script is there (.motion-ready) and has marked the part (.seen).
+  const entering = [...styles.matchAll(/^([^{}\n]*\.reveal[^{}\n]*)\{([^}]*)\}/gm)];
+  assert(entering.length >= 4);
+  for (const [, selectors, body] of entering) {
+    assert(selectors.split(',').every(selector => /^\.motion-ready .*\.reveal\.seen/.test(selector.trim())), selectors);
+    assert(/^\s*animation(?:-delay)?: [^;]+;\s*$/.test(body), body);
+  }
   assert(!/Seconds devnet|LOCAL DEVNET|laboratory|\bLAB\b|devnet/i.test(html + script), 'old names');
+});
+
+test('a picture plays its steps in turn, stands still when held, and rests at its last step', () => {
+  assert.deepEqual(beatsOf('1500, 900,x,-5,20,99999', 7), [1500, 900, 1500, 1500, 300, 10000, 1500]);
+  assert.deepEqual(beatsOf(undefined, 2, 800), [800, 800]);
+  assert.deepEqual([reached(0), reached(3)], ['0', '0 1 2 3']);
+  assert.deepEqual(sceneOf({ steps: '3', rest: '2', beats: '400,500,600' }), { steps: 3, rest: 2, beats: [400, 500, 600] });
+  for (const bad of [{}, { steps: '1', rest: '0' }, { steps: '13', rest: '0' }, { steps: '3', rest: '3' }, { steps: '3', rest: '-1' }, { steps: '2.5', rest: '1' }, { steps: 'x', rest: '0' }]) assert.equal(sceneOf(bad), null, JSON.stringify(bad));
+  let clock = 0; const timers = [], shown = [];
+  const later = (fn, ms) => { const timer = { fn, at: clock + ms }; timers.push(timer); return timer; };
+  const cancel = timer => { const i = timers.indexOf(timer); if (i >= 0) timers.splice(i, 1); };
+  const run = until => { for (;;) { timers.sort((a, b) => a.at - b.at); const next = timers[0]; if (!next || next.at > until) break; timers.shift(); clock = next.at; next.fn(); } clock = until; };
+  const player = createPlayer(sceneOf({ steps: '3', rest: '2', beats: '400,500,600' }), { show: step => shown.push([clock, step]), later, cancel });
+  assert.deepEqual([player.step, player.playing, timers.length], [2, false, 0]);
+  // From rest it starts at the first step; each step stays for its own time; after the last comes the first.
+  player.play(); player.play(); run(1600);
+  assert.deepEqual(shown, [[0, 0], [400, 1], [900, 2], [1500, 0]]); assert.equal(timers.length, 1);
+  // Held (out of view, the page hidden, or stopped by the reader), it stands where it is, and goes on from there.
+  player.hold(); run(5000);
+  assert.deepEqual([shown.length, timers.length, player.step, player.playing], [4, 0, 0, false]);
+  player.play(); run(5400);
+  assert.deepEqual(shown.slice(4), [[5400, 1]]);
+  // Settled (less movement asked for), it shows its resting step and nothing waits; played again, it starts over.
+  player.settle(); run(9000);
+  assert.deepEqual([shown.at(-1), timers.length, player.playing], [[5400, 2], 0, false]);
+  player.play();
+  assert.deepEqual(shown.at(-1), [9000, 0]);
+});
+
+test('the counter at the top counts on from the amount the chain proved, and stops when the proof grows old', () => {
+  const proved = 75_330_622_057n, at = 1_000_000;
+  assert.deepEqual(supplyNow(proved, at, at), { seconds: 75_330n, counting: true });
+  assert.deepEqual(supplyNow(proved, at, at + 400), { seconds: 75_331n, counting: true });
+  assert.deepEqual(supplyNow(proved, at, at + 30_000), { seconds: 75_360n, counting: true });
+  assert.deepEqual(supplyNow(proved, at, at + 90_000), { seconds: 75_420n, counting: true });
+  // No newer proof for more than a minute and a half: the page no longer knows that the chain runs.
+  assert.deepEqual(supplyNow(proved, at, at + 90_001), { seconds: 75_330n, counting: false });
+  // A clock set back shows the proved amount and counts nothing.
+  assert.deepEqual(supplyNow(proved, at, at - 5000), { seconds: 75_330n, counting: false });
+  for (const bad of [[75, at, at], [-1n, at, at], [proved, NaN, at], [proved, at, undefined], [null, at, at]]) assert.equal(supplyNow(...bad), null);
 });
 
 test('the links made from the settings, and amounts, lengths and shares in words', () => {
@@ -155,6 +235,12 @@ test('an answer of /v1/stats becomes the figures, and nothing malformed reaches 
   assert.equal(view.chain.words, '2 days 8 hours 31 minutes of chain time, at block 248,120.');
   assert.match(view.chain.check, /^Equal to the time the chain has run/);
   assert.deepEqual(view.chain.parts.map(p => [p.name, p.text, p.share]), [['On accounts', '62,000 s', '30.5%'], ['Staked in pools', '141,107 s', '69.3%'], ['Not yet paid out', '365 s', '0.2%']]);
+  // On a network with the market the answer has a fifth part, shown when it holds something; a malformed one is
+  // not shown as nothing.
+  const market = { ...answer.chain, supply_parts_micros: { ...answer.chain.supply_parts_micros, in_accounts: '61990000000', in_market: '10000000' } };
+  assert.deepEqual(statsView({ ...answer, chain: market }).chain.parts.map(p => [p.key, p.text]), [['in_accounts', '61,990 s'], ['staked', '141,107 s'], ['in_market', '10 s'], ['not_yet_paid', '365 s']]);
+  assert.deepEqual(statsView({ ...answer, chain: { ...market, supply_parts_micros: { ...market.supply_parts_micros, in_market: '0' } } }).chain.parts.map(p => p.key), ['in_accounts', 'staked', 'not_yet_paid']);
+  assert.equal(statsView({ ...answer, chain: { ...market, supply_parts_micros: { ...market.supply_parts_micros, in_market: 10 } } }).chain, null);
   assert.equal(view.chain.since, 'Since 25 November 2026, 08:48 UTC');
   assert.equal(view.chain.genesisMs, Number((1795800000000000n - 203_472_000_000n) / 1000n));
   assert.deepEqual([view.chain.accounts, view.chain.validators], ['85', 5]);

@@ -41,6 +41,22 @@ function faucet({ facts = { network_id: networkId, account: '1', giving: true },
 }
 const ask = (service, extra = {}) => A.askFaucet({ origin: FAUCET, account: '5', networkId, fetch: service.fetch, ...extra });
 
+test('a balance of a minute or more is read as time: days, hours, minutes, seconds and milliseconds, with nothing rounded', async () => {
+  const { timeWords } = await import(new URL('web-v4/wallet/guards.mjs', root).href);
+  // A number and its unit are held together by a no-break space, written _ here.
+  const read = micros => timeWords(String(micros))?.replaceAll('\u00A0', '_') ?? null;
+  assert.deepEqual([0n, 1n, 59_999_999n].map(read), [null, null, null], 'under a minute the seconds say it');
+  assert.deepEqual([60_000_000n, 240_000_000n, 252_000_000n, 246_999_000n].map(read), ['1_min', '4_min', '4_min 12_s', '4_min 6_s 999_ms']);
+  assert.deepEqual([3_600_000_000n, 3_661_001_000n, 86_400_000_000n, 172_800_000_000n, 90_061_500_000n].map(read), ['1_h', '1_h 1_min 1_s 1_ms', '1_day', '2_days', '1_day 1_h 1_min 1_s 500_ms']);
+  // What lies beyond a whole millisecond is that millisecond's decimals; many days are grouped.
+  assert.deepEqual([246_999_500n, 60_000_001n, 106_617_600_123_456n].map(read), ['4_min 6_s 999.5_ms', '1_min 0.001_ms', '1,234_days 123.456_ms']);
+  assert.equal(timeWords(undefined), null); assert.equal(timeWords('18446744073709551615').replaceAll('\u00A0', '_'), '213,503,982_days 8_h 1_min 49_s 551.615_ms');
+  // Read back, the words give the amount to the microsecond.
+  const UNITS = { day: 86_400_000_000n, days: 86_400_000_000n, h: 3_600_000_000n, min: 60_000_000n, s: 1_000_000n };
+  const back = words => words.split(' ').reduce((sum, part) => { const [count, unit] = part.split('_'); if (unit !== 'ms') return sum + BigInt(count.replaceAll(',', '')) * UNITS[unit]; const [whole, beyond = ''] = count.split('.'); return sum + BigInt(whole) * 1000n + BigInt(beyond.padEnd(3, '0')); }, 0n);
+  for (const micros of [60_000_000n, 60_000_001n, 246_999_000n, 3_599_999_999n, 86_399_999_999n, 86_400_000_001n, 31_536_000_000_000n, 106_617_600_123_456n, 987_654_321_012_345n]) assert.equal(back(read(micros)), micros, String(micros));
+});
+
 test('Get test time sends the account number and nothing else, after reading the faucet\'s facts, without cookie, referrer or redirect', async () => {
   const service = faucet();
   assert.deepEqual(await ask(service), { hash: 'AB'.repeat(32), faucetAccount: '1' });
@@ -307,6 +323,13 @@ test('on the stand-in page: the wallet offers "Get test time" because its servic
   assert.equal($('faucet-button').hidden, false);
   await unlock();
   assert.deepEqual([$('balance').textContent, $('account-name').textContent, $('account-verification').className, $('proof-height').textContent], ['5', '@alice', 'badge ok', 'against the network at block 900']);
+  // Five seconds are said in seconds. A balance of a minute or more is read as time above its seconds, which stay
+  // exact under it (guards.mjs, timeWords); back under a minute, the line of time goes.
+  assert.deepEqual([$('balance-time').hidden, $('balance-time').textContent, $('balance-line').className], [true, '', 'balance']);
+  alice().balance = '246999000'; await $('refresh').fire('click'); await until(() => $('balance').textContent === '246.999');
+  assert.deepEqual([$('balance-time').hidden, $('balance-time').textContent, $('balance-line').className], [false, '4\u00A0min 6\u00A0s 999\u00A0ms', 'balance exact']);
+  alice().balance = '5000000'; await $('refresh').fire('click'); await until(() => $('balance').textContent === '5');
+  assert.deepEqual([$('balance-time').hidden, $('balance-time').textContent, $('balance-line').className], [true, '', 'balance']);
   assert.deepEqual(cards(), [['name', 'key-card day', 'Your name Every day'], ['password', 'key-card day', 'Your password Every day'], ['backup', 'key-card safe', 'Your backup file Keep safe']]);
   assert.deepEqual([$('keys-change').hidden, $('security-adopt').hidden, $('home-backup').hidden, $('security-inbox-card').hidden, $('backup-export-label').textContent], [true, false, false, true, 'Your password, to unlock the file once']);
   assert.equal($('keys-lede').textContent, '@alice: what you need every day, and what to keep safe.');
@@ -387,6 +410,7 @@ test('on the stand-in page: a lock closes a review that is open, and leaves noth
 test('on the stand-in page: locking empties Home; a protected account shows its things by the kind of its recovery keys, "Change something", and no backup suggestion', async () => {
   await $('lock-button').fire('click');
   assert.deepEqual([$('balance').textContent, $('account-name').textContent, $('account-verification').textContent, $('account-verification').className, $('approval-account').hidden], ['—', '@—', 'Not checked yet', 'badge', true]);
+  assert.deepEqual([$('balance-time').hidden, $('balance-time').textContent, $('balance-line').className], [true, '', 'balance']);
   assert.deepEqual([$('home-activity').children.length, $('keys-cards').children.length, $('keys-lede').textContent], [0, 0, ''], 'nothing of the last account is left on Home or Keys');
   // The account as "Protect my account" leaves it: this browser's key is the login key, a payment key is kept here under the payment password.
   alice().devices = [{ public_key: login.publicKey, can_manage: false, can_spend: false }, { public_key: spend.publicKey, can_manage: false, can_spend: true }, { public_key: sheet.publicKey, can_manage: true, can_spend: false }, { public_key: phrase.publicKey, can_manage: true, can_spend: false }];

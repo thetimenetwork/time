@@ -192,6 +192,11 @@ footer { padding-bottom: 7rem; }
 .balance-label { margin: 0; color: var(--soft); font-size: .9375rem; font-weight: 600; }
 .balance { margin: 0 0 var(--s2); font-size: clamp(2.5rem, 11vw, 3rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .unit { font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; color: var(--soft); }
+/* A balance of a minute or more is read as time first (days, hours, minutes, seconds, milliseconds), and its seconds,
+   exact, stand under it in a smaller hand. A long one breaks between its parts. */
+.balance-time { margin-bottom: 0; font-size: clamp(1.75rem, 8vw, 2.5rem); overflow-wrap: break-word; }
+.balance.exact { margin-top: var(--s1); font-size: 1.0625rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--soft); }
+.balance.exact .unit { font-size: inherit; font-weight: inherit; }
 .checked { margin: var(--s2) 0 0; font-size: .875rem; color: var(--soft); }
 .small-print { margin: 0; font-size: .875rem; color: var(--soft); }
 .small-print button.link { font-size: .875rem; }

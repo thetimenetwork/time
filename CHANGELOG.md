@@ -9,6 +9,29 @@ Two marks are used:
 
 "Not yet run on real devices" means that it ran in tests and in Chrome with its virtual authenticator only: no phone, no Windows Hello or Touch ID, no Safari or Firefox.
 
+## 28 November 2026, third publication of the day: the main page in pictures, and balances read as time
+
+### The main page
+
+- **The main page of a test network shows what Time is for, with pictures in place of paragraphs** (`web-v4/site`). In order: the promise and the one action of the page, "Open an account"; why it was built (a unit everyone knows, a name in place of a key, a wallet that checks), each beside a small picture; three measurements, each saying where it was made; what it does today (the Swap, signing in to a website, the owner's controls, the watch), each beside a picture that plays and under a tag that says where it stands; the apps as tiles; what is planned, marked "Planned, not built"; three steps and the action once more.
+- **Pictures that play** (`web-v4/site/motion.js`, new). The wallet on a phone, the Swap, a website's sign-in, the controls and the watch are drawn by the stylesheet, step by step; the script only names the step a picture is at. A picture plays while it is in view, the page has a button that stops them all, and a reader who asked the system for less movement gets the finished pictures and no movement. The amounts inside the pictures are examples, and the page says so. No library, no image file, no inline style: the page's Content-Security-Policy is unchanged.
+- **The seconds in existence count at the top of the page**: from the last amount the chain proved, on by the reader's clock, and no further once that proof is 90 seconds old.
+- **The figures stay.** The tiles are as before; where the seconds are, payments per day and who holds time open under "More figures".
+- **Gone from the page**: the four steps' paragraphs and "Your keys in one minute" (the wallet explains keys as a person signs up). The test network's box is shorter and stands near the end; the strip at the top of the page stays.
+
+### The wallet's balance, and the network's figures
+
+- **A balance of a minute or more is read as time** (`web-v4/wallet/guards.mjs`, `timeWords`; Home). "4 min 6 s 999 ms": days, hours, minutes, seconds and milliseconds, the largest first, a part that is nothing left out. Nothing is rounded: what an amount has beyond a whole millisecond is that millisecond's decimals. The seconds, exact, stand under it. Under a minute the balance is said in seconds, as before. The amounts elsewhere in the wallet (a payment, a fee, a limit, what is staked) are in seconds, as before. The pictures of the main page show a balance the same way.
+- **`GET /v1/stats` counts the seconds the market holds** (`client-v4/api.mjs`, `chainFigures`; `openapi.json` 1.7.0; `deploy/api/README.md`). On a network with the market, `supply_parts_micros` gains `in_market`, the state's `market_micros`. Without it the parts fell short of the time elapsed by what stood in orders and trades, `supply_equals_elapsed` was false, and the main page had lost its line "Equal to the time the chain has run" since the market was switched on. The page shows the part as "In market orders".
+
+### What has run
+
+- **On the public test network**, Chrome using the pages as a person does. The main page: its buttons lead to this network's pages, it says when the network ends, and its newest block moves; seen at 320, 390, 768 and 1280 px, light and dark, with every step of every picture. The figures add up again: the seconds in existence equal the time the chain has run. In the run made with the new main page, every other step of the wallet's browser check passed but one of the market's (below).
+- **The balance read as time, there**: after test time arrived, the wallet read 60 seconds as "1 min", and the check read that line back to the microsecond. The steps that come after the market's were not done in that run: the check waited four minutes for an offer, and the wallets it had left open locked themselves meanwhile, as they do after five minutes without use. A later run could not start: the faucet gives one connection only so many accounts a day, and the day's runs had used them.
+- **Not passed there**: the simple form's purchase of two seconds from the best offer. It found no offer it could take at that moment, or less than two seconds on offer, on a list of a handful of small offers.
+- **The balance read as time, elsewhere**: in tests, and in Chrome on the wallet's preview (a mock chain) at 320, 390 and 1280 px, light and dark, with the longest reading a balance can have.
+- **Not run**: a phone, Safari, Firefox, a screen reader, real bitcoin.
+
 ## 28 November 2026, second publication of the day: the Swap
 
 - **The Swap, the simple way to trade seconds against bitcoin** (`web-v4/wallet/market-swap.mjs`, `market-swap-ui.mjs`; the first entry of the wallet's market). One card with "You pay" and "You get"; either can be typed, and a button between them turns the swap round. The wallet quotes as a person types: the best prices on the market's list first, then the next, at most four orders, each one Bitcoin payment; one order alone when it serves the whole amount within 1% of the average of the best prices (a setting: always the best price, 1% or 3%). While the card is open, it is priced again every twenty seconds in place, so that an amount nobody offered a minute ago is quoted once someone does. Sellers, order numbers and terms stay off the card; the traders' view and the two other forms keep every one of them. One button whose words say what is missing or what will be done, a rate line, Details, a price chart on demand, amounts with one touch (1 min, 1 hour, 1 day; 25% to All).

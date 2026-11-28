@@ -539,6 +539,7 @@
         "web-v4/test-bitcoin/styles.css",
         "web-v4/site/app.js",
         "web-v4/site/index.html",
+        "web-v4/site/motion.js",
         "web-v4/site/site-config.example.json",
         "web-v4/site/styles.css",
         "web-v4/hardware/404.html",

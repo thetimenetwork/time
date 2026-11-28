@@ -5,36 +5,210 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="The Time test network: the network in figures, every app built on Time, and how to create an account, get test time, send it to a friend and sign in to a demo website.">
-  <title>Time test network</title>
+  <meta name="description" content="Time is a currency whose unit is the second. See why it was built, what it does today on its test network (pay a name, swap with bitcoin, sign in to websites, protect your account) and open an account.">
+  <title>Time: money that counts in seconds</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
+  <script type="module" src="motion.js"></script>
   <script type="module" src="web-v4/shared/network-menu.js"></script>
 </head>
 <body>
   <p class="strip"><strong>Test network.</strong> The seconds here have no value.</p>
-  <main>
-    <div data-network-menu data-app="site"></div>
+  <main id="top">
+    <div class="top">
+      <p class="brand"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5"/><path d="M12 6.5v6l4 2.3"/></svg>Time</p>
+      <div class="top-actions">
+        <div data-network-menu data-app="site"></div>
+        <a class="button compact top-cta" data-link="wallet" rel="noopener noreferrer">Open an account</a>
+      </div>
+    </div>
+
     <header class="hero">
       <div class="hero-text">
-        <h1><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5"/><path d="M12 6.5v6l4 2.3"/></svg>Time</h1>
-        <p class="lede">Time is a currency whose unit is the second. The network creates one second of currency for each second that passes on its chain, one for the whole network and not one per person, so the supply always equals the time since the network started.</p>
+        <h1>Money that counts in seconds.</h1>
+        <p class="lede">Time is a currency whose unit is the second. One new second comes into being every second: one for the whole network and not one per person.</p>
+        <p class="cta-row">
+          <a class="button" data-link="wallet" rel="noopener noreferrer">Open an account</a>
+          <a class="button secondary" href="#features">See what it does</a>
+        </p>
+        <p class="live-chip"><span class="pulse" aria-hidden="true"></span><span><strong id="hero-supply">…</strong> <span id="hero-supply-unit">seconds exist right now</span></span></p>
+        <p id="hero-supply-note" class="soft small">Asking the network…</p>
+      </div>
+      <div class="hero-art">
+        <div class="scene phone" data-scene data-steps="6" data-rest="5" data-step="5" data-done="0 1 2 3 4 5" data-beats="1500,1700,900,1500,900,3000" role="img" aria-label="The Time wallet on a phone: 12 seconds arrive from @maya, then 5 seconds are sent to @leo after one review.">
+          <div class="phone-screen" aria-hidden="true">
+            <div class="ph-top"><span class="ph-brand"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10.5"/><path d="M12 6.5v6l4 2.3"/></svg>Time</span><span class="ph-net">Testnet</span></div>
+            <p class="ph-label">Balance</p>
+            <p class="ph-balance"><span class="num-stack"><span class="n n0">4 min</span><span class="n n1">4 min 12 s</span><span class="n n2">4 min 6 s 999 ms</span></span><span class="num-stack exact"><span class="n n0">240 seconds</span><span class="n n1">252 seconds</span><span class="n n2">246.999 seconds</span></span></p>
+            <ul class="ph-actions">
+              <li class="act-send"><span class="round"><span class="tap"></span><svg viewBox="0 0 24 24" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>Send</li>
+              <li><span class="round"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>Receive</li>
+              <li><span class="round"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg></span>Swap</li>
+            </ul>
+            <p class="ph-label">Activity</p>
+            <ul class="ph-rows">
+              <li class="row row-out"><span class="who">To @leo</span><span class="amt">−5 s</span></li>
+              <li class="row row-in"><span class="who">From @maya</span><span class="amt">+12 s</span></li>
+              <li class="row"><span class="who">From the faucet</span><span class="amt">+60 s</span></li>
+              <li class="row"><span class="who">Staking reward</span><span class="amt">+0.4 s</span></li>
+            </ul>
+            <ul class="ph-tabs">
+              <li class="on"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 11 12 4.5 19.5 11v8.5h-5v-5h-5v5h-5V11Z"/></svg>Home</li>
+              <li><svg viewBox="0 0 24 24" focusable="false"><path d="M4 9h15M15.5 5.5 19 9M20 15H5M8.5 18.5 5 15"/></svg>Payments</li>
+              <li><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.500l2.5 1.5"/></svg>Activity</li>
+              <li><svg viewBox="0 0 24 24" focusable="false"><circle cx="8.5" cy="15.5" r="3.5"/><path d="m11 13 8-8M16.5 7.500l2 2"/></svg>Keys</li>
+              <li><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.500c1-3.5 3.5-5 7-5s6 1.5 7 5"/></svg>More</li>
+            </ul>
+            <div class="ph-sheet">
+              <p class="sheet-title">Review</p>
+              <p class="sheet-line"><span>To</span><span>@leo</span></p>
+              <p class="sheet-line"><span>Amount</span><span>5 s</span></p>
+              <p class="sheet-line"><span>Fee</span><span>0.001 s</span></p>
+              <span class="sheet-button"><span class="tap"></span>Send 5 seconds</span>
+            </div>
+          </div>
+        </div>
+        <p class="art-note">Pay a name. Read it once. Final in seconds.</p>
+        <button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="i-pause" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5.5v13l11-6.5-11-6.5Z"/></svg><span id="motion-toggle-words">Pause the pictures</span></button>
       </div>
     </header>
 
-    <section class="notice" aria-labelledby="test-title">
-      <h2 id="test-title">This is a test network</h2>
-      <ul>
-        <li>The seconds here have no value. They cannot be bought, sold or exchanged for anything.</li>
-        <li>The network may be reset at any time, and everything on it erased.</li>
-        <li>The software has not had its outside audit yet.</li>
-        <li id="ends">The end date of this test network is not set on this page.</li>
+    <p id="config-note" class="problem" role="status" hidden></p>
+
+    <section class="part why" id="why" aria-labelledby="why-title">
+      <p class="eyebrow">Why it was built</p>
+      <h2 id="why-title">Two things keep people away from crypto. Neither is speed.</h2>
+      <ul class="pairs">
+        <li class="pair reveal">
+          <svg class="pic pic-clock" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><circle class="ring" cx="48" cy="48" r="40"/><path class="marks" d="M48 12v6M48 78v6M12 48h6M78 48h6"/><path class="hand" d="M48 48V20"/><circle class="hub" cx="48" cy="48" r="3.5"/></svg>
+          <p class="problem-line">A coin is a number somebody invented.</p>
+          <h3>A unit you already know</h3>
+          <p class="soft">The supply is the clock. No cap to memorise, no halving, no unlock dates.</p>
+        </li>
+        <li class="pair reveal">
+          <div class="pic pic-keys" aria-hidden="true">
+            <span class="seed"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="named"><b>@you</b><span class="roles"><i>Sign in</i><i>Pay</i><i>Recover</i></span></span>
+          </div>
+          <p class="problem-line">One secret phrase. Lose it and the money is gone.</p>
+          <h3>A name, not a key</h3>
+          <p class="soft">Separate keys sign in, pay up to a daily limit, and bring the account back.</p>
+        </li>
+        <li class="pair reveal">
+          <svg class="pic pic-proof" viewBox="0 0 120 96" aria-hidden="true" focusable="false"><g class="vals"><circle cx="18" cy="20" r="6"/><circle cx="32" cy="20" r="6"/><circle cx="46" cy="20" r="6"/><circle cx="60" cy="20" r="6"/><circle cx="74" cy="20" r="6"/><circle cx="88" cy="20" r="6"/><circle cx="102" cy="20" r="6"/></g><rect class="block" x="32" y="42" width="56" height="42" rx="10"/><path class="tick" d="m48 63 8 8 16-17"/></svg>
+          <p class="problem-line">You have to believe the server.</p>
+          <h3>Your wallet checks</h3>
+          <p class="soft">Every balance and payment is checked on your device against the validators' signatures.</p>
+        </li>
+      </ul>
+      <ul class="proofs">
+        <li class="reveal"><p class="big">&lt; 1 s</p><p class="soft small">for a payment to be final. Measured on a quiet network across three continents.</p></li>
+        <li class="reveal"><p class="big">9,900<span class="per"> a second</span></p><p class="soft small">payments made final with none lost. Measured on seven validators across three continents.</p></li>
+        <li class="reveal"><p class="big">0</p><p class="soft small">pre-mine, sale or developer share. Seconds are made one way only: time passing.</p></li>
       </ul>
     </section>
 
-    <p id="config-note" class="problem" role="status" hidden></p>
+    <section class="part features" id="features" aria-labelledby="features-title">
+      <p class="eyebrow">What it does today</p>
+      <h2 id="features-title">Built to feel like the apps you already use.</h2>
 
-    <section class="part figures" aria-labelledby="live-title">
+      <div class="feature reveal" data-app-of="test_bitcoin">
+        <div class="feature-art">
+          <div class="scene swap" data-scene data-steps="6" data-rest="5" data-step="5" data-done="0 1 2 3 4 5" data-beats="1300,1800,900,1500,1500,3000" role="img" aria-label="The wallet's Swap: you pay 0.0001 test bitcoin and get 10 seconds. The order is taken, the bitcoin is paid, the seconds arrive.">
+            <div class="swap-card" aria-hidden="true">
+              <div class="swap-box"><span class="swap-label">You pay</span><span class="swap-amount"><span class="ghost">0</span><span class="typed">0.0001</span></span><span class="asset"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 8v8M10 8h3a2 2 0 0 1 0 4h-3M10 12h3.5a2 2 0 0 1 0 4H10M11.5 6.5V8M11.5 16v1.5"/></svg>BTC</span></div>
+              <span class="swap-flip"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+              <div class="swap-box"><span class="swap-label">You get</span><span class="swap-amount"><span class="ghost">0</span><span class="typed">10</span></span><span class="asset"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></svg>TIME</span></div>
+              <p class="swap-rate"><span>1 s = 1,000 sats</span><span class="tag">Example</span></p>
+              <div class="swap-foot">
+                <span class="swap-button"><span class="tap"></span><span class="t t0">Enter an amount</span><span class="t t1">Buy 10 s</span></span>
+                <ol class="swap-track"><li>Order taken</li><li>Bitcoin paid</li><li>Seconds arrived</li></ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag">On the test network, with test bitcoin</p>
+          <h3>Swap seconds and bitcoin</h3>
+          <p class="soft">Person to person. The chain keeps the orders, and nobody holds the bitcoin in between.</p>
+          <a class="quiet-link" data-link="market" rel="noopener noreferrer">Open the Swap in the wallet</a>
+        </div>
+      </div>
+
+      <div class="feature flip reveal">
+        <div class="feature-art">
+          <div class="scene site" data-scene data-steps="5" data-rest="4" data-step="4" data-done="0 1 2 3 4" data-beats="1500,900,1600,900,3000" role="img" aria-label="A website with a button Sign in with Time. The wallet asks once, and the site shows Signed in as @you.">
+            <div class="browser" aria-hidden="true">
+              <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="address">blog.example</span></div>
+              <div class="browser-page">
+                <span class="line w40 strong"></span>
+                <span class="line w90"></span>
+                <span class="line w70"></span>
+                <span class="site-button"><span class="tap"></span><span class="t t0"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></svg>Sign in with Time</span><span class="t t1"><svg viewBox="0 0 24 24" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Signed in as @you</span></span>
+              </div>
+              <div class="ask">
+                <p class="ask-title">Sign in to blog.example?</p>
+                <p class="ask-sub">As @you. This key cannot pay.</p>
+                <span class="ask-button"><span class="tap"></span>Approve</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag">On the test network</p>
+          <h3>Sign in with your name</h3>
+          <p class="soft">No password for a website to lose. The key that signs you in cannot spend.</p>
+          <a class="quiet-link" data-link="blog" rel="noopener noreferrer">Try it on the demo blog</a>
+        </div>
+      </div>
+
+      <div class="feature reveal">
+        <div class="feature-art">
+          <div class="scene guard" data-scene data-steps="5" data-rest="4" data-step="4" data-done="0 1 2 3 4" data-beats="1200,1700,1500,1500,3000" role="img" aria-label="The wallet's protection: a daily limit, a freeze switch, alerts, and five recovery words on paper.">
+            <div class="guard-card" aria-hidden="true">
+              <div class="guard-row g-limit"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 15a7.5 7.5 0 0 1 15 0M12 15l3.5-4.5"/></svg><span class="guard-name">Daily limit<small>600 s a day</small></span><span class="bar"><span class="bar-fill"></span></span></div>
+              <div class="guard-row g-freeze"><svg viewBox="0 0 24 24" focusable="false"><rect x="6" y="11" width="12" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg><span class="guard-name">Freeze<small><span class="t t0">Off</span><span class="t t1">Nothing can leave</span></small></span><span class="switch"><span class="knob"></span><span class="tap"></span></span></div>
+              <div class="guard-row g-alert"><svg viewBox="0 0 24 24" focusable="false"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14l1.5-2ZM10 20.5h4"/></svg><span class="guard-name">Alerts<small>If someone asks to take over</small></span><span class="ping"></span></div>
+              <div class="guard-row g-words"><svg viewBox="0 0 24 24" focusable="false"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg><span class="guard-name">Way back<small>Five words on paper</small></span><span class="words"><i></i><i></i><i></i><i></i><i></i></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag">On the test network</p>
+          <h3>Your account, your controls</h3>
+          <p class="soft">Set a daily limit, freeze the account, hear at once if someone asks to take it over, and come back with five words if you lose your device. No company in the middle.</p>
+          <a class="quiet-link" data-link="wallet" rel="noopener noreferrer">See it in the wallet</a>
+        </div>
+      </div>
+
+      <div class="feature flip reveal">
+        <div class="feature-art">
+          <div class="scene watch" data-scene data-steps="5" data-rest="4" data-step="4" data-done="0 1 2 3 4" data-beats="1700,1700,1300,1300,3000" role="img" aria-label="A drawing of the Time Watch: it shows the time, then a payment of 12 seconds to @cafe, a touch on the fingerprint pad, and Paid.">
+            <svg viewBox="0 0 240 280" aria-hidden="true" focusable="false">
+              <path class="w-strap" d="M88 6h64l8 62H80z"/><path class="w-strap" d="M80 212h80l-8 62H88z"/>
+              <circle class="w-case" cx="120" cy="140" r="78"/>
+              <rect class="w-pad" x="193" y="122" width="11" height="36" rx="5.5"/>
+              <circle class="w-face" cx="120" cy="140" r="62"/>
+              <g class="w-screen w0"><text class="w-big" x="120" y="146" text-anchor="middle">10:09</text><text class="w-small" x="120" y="170" text-anchor="middle">4 min</text></g>
+              <g class="w-screen w1"><text class="w-small" x="120" y="118" text-anchor="middle">Pay @cafe</text><text class="w-big" x="120" y="152" text-anchor="middle">12 s</text><text class="w-small soft" x="120" y="176" text-anchor="middle">Touch to sign</text></g>
+              <g class="w-screen w2"><path class="w-print" d="M106 150c0-9 6-16 14-16s14 7 14 16M112 156c0-8 3-13 8-13s8 5 8 13M120 150v10M100 142c2-10 10-17 20-17s18 7 20 17"/><text class="w-small soft" x="120" y="182" text-anchor="middle">Checking</text></g>
+              <g class="w-screen w3"><path class="w-check" d="m102 140 13 13 24-26"/><text class="w-small" x="120" y="178" text-anchor="middle">Paid 12 s</text></g>
+              <circle class="w-touch" cx="199" cy="140" r="15"/>
+              <g class="w-waves"><path d="M30 122c-7 11-7 25 0 36"/><path d="M18 112c-12 17-12 39 0 56"/></g>
+            </svg>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag draft">Design draft. No watch is built.</p>
+          <h3>Time Watch</h3>
+          <p class="soft">An open design for a watch that pays by touch, with a fingerprint pad and secure chips. Any watch maker may build it.</p>
+          <span data-app-of="hardware"><a class="quiet-link" data-link="hardware" rel="noopener noreferrer">See the watch in 3D</a></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="part figures" id="network" aria-labelledby="live-title">
+      <p class="eyebrow">Live, from the chain</p>
       <h2 id="live-title">The network now</h2>
       <p id="network-name" class="soft small" hidden></p>
 
@@ -43,10 +217,6 @@
         <p class="hero-figure"><span id="supply-figure">…</span><span class="unit"> s</span></p>
         <p id="supply-words" class="soft">Asking the network…</p>
         <p id="supply-check" class="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.2 3 3 6-6.4"/></svg><span id="supply-check-words"></span></p>
-        <div id="supply-split" class="split" hidden>
-          <div id="split-bar" class="split-bar" role="img"></div>
-          <ul id="split-legend" class="split-legend"></ul>
-        </div>
       </div>
 
       <ul class="tiles">
@@ -86,45 +256,63 @@
         </li>
       </ul>
 
-      <div class="chart-part" id="days-part" hidden>
-        <h3 id="days-title">Payments per day</h3>
-        <p class="soft small">Each day in UTC. Point at a bar, or move to it with the Tab key, for its figures.</p>
-        <div class="chart" id="days-chart"></div>
-        <p id="days-readout" class="readout" aria-live="polite"></p>
-        <details class="table-view">
-          <summary>Show as a table</summary>
-          <table>
-            <thead><tr><th scope="col">Day</th><th scope="col">Payments</th><th scope="col">Seconds moved</th><th scope="col">Actions</th></tr></thead>
-            <tbody id="days-table"></tbody>
+      <details class="more-figures" id="more-figures">
+        <summary>More figures: where the seconds are, payments per day, who holds time</summary>
+
+        <div id="supply-split" class="split" hidden>
+          <h3>Where the seconds are</h3>
+          <div id="split-bar" class="split-bar" role="img"></div>
+          <ul id="split-legend" class="split-legend"></ul>
+        </div>
+
+        <div class="chart-part" id="days-part" hidden>
+          <h3 id="days-title">Payments per day</h3>
+          <p class="soft small">Each day in UTC. Point at a bar, or move to it with the Tab key, for its figures.</p>
+          <div class="chart" id="days-chart"></div>
+          <p id="days-readout" class="readout" aria-live="polite"></p>
+          <details class="table-view">
+            <summary>Show as a table</summary>
+            <table>
+              <thead><tr><th scope="col">Day</th><th scope="col">Payments</th><th scope="col">Seconds moved</th><th scope="col">Actions</th></tr></thead>
+              <tbody id="days-table"></tbody>
+            </table>
+          </details>
+        </div>
+
+        <div class="holders-part" id="holders-part" hidden>
+          <h3>Who holds time</h3>
+          <p id="holders-summary" class="soft"></p>
+          <table class="holders">
+            <thead><tr><th scope="col">#</th><th scope="col">Account</th><th scope="col" class="num">Holds</th><th scope="col" class="num">Share</th></tr></thead>
+            <tbody id="holders-table"></tbody>
           </table>
-        </details>
-      </div>
+          <p class="soft small">Names are shown only for the network's own accounts: the validators' operators, the registration sponsors, the faucet, the demo blog and the staking pools. Every person's account is shown as Anonymous. "Holds" counts what is on the account and what it has staked.</p>
+          <p id="holders-when" class="soft small"></p>
+        </div>
 
-      <div class="holders-part" id="holders-part" hidden>
-        <h3>Who holds time</h3>
-        <p id="holders-summary" class="soft"></p>
-        <table class="holders">
-          <thead><tr><th scope="col">#</th><th scope="col">Account</th><th scope="col" class="num">Holds</th><th scope="col" class="num">Share</th></tr></thead>
-          <tbody id="holders-table"></tbody>
-        </table>
-        <p class="soft small">Names are shown only for the network's own accounts: the validators' operators, the registration sponsors, the faucet, the demo blog and the staking pools. Every person's account is shown as Anonymous. "Holds" counts what is on the account and what it has staked.</p>
-        <p id="holders-when" class="soft small"></p>
-      </div>
-
-      <p class="soft small">How these figures are made: the seconds in existence, the accounts and the validators are the chain's own counters, which the network's service reads with a proof. Who holds time is read account by account with proofs. Actions, payments and seconds moved are counted by the service from the blocks it checked: its word, not a proof. The explorer checks blocks in your own browser.</p>
+        <p class="soft small">How these figures are made: the seconds in existence, the accounts and the validators are the chain's own counters, which the network's service reads with a proof. Who holds time is read account by account with proofs. Actions, payments and seconds moved are counted by the service from the blocks it checked: its word, not a proof. The explorer checks blocks in your own browser.</p>
+      </details>
     </section>
 
-    <section class="part apps-part" aria-labelledby="apps-title">
-      <h2 id="apps-title">Apps</h2>
-      <p class="soft">Everything built on Time so far. The ones on this test network use its test seconds.</p>
+    <section class="part apps-part" id="apps" aria-labelledby="apps-title">
+      <p class="eyebrow">One account, many apps</p>
+      <h2 id="apps-title">Apps on Time</h2>
       <ul class="apps">
         <li><a class="app" data-link="wallet" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg>
-          <span class="app-text"><span class="app-name">Wallet</span><span class="app-about">Your account: send and receive seconds, sign in to websites, and keep your keys safe.</span></span>
+          <span class="app-text"><span class="app-name">Wallet</span><span class="app-about">Send, receive, sign in.</span></span>
         </a></li>
-        <li><a class="app" data-link="faucet" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10Z"/></svg>
-          <span class="app-text"><span class="app-name">Faucet</span><span class="app-about">Free test seconds for your account. Type your @name and ask.</span></span>
+        <li data-app-of="test_bitcoin"><a class="app" data-link="market" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg>
+          <span class="app-text"><span class="app-name">Market</span><span class="app-about">Swap seconds and test bitcoin.</span></span>
+        </a></li>
+        <li data-app-of="chat"><a class="app" data-link="chat" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5v-8Z"/></svg>
+          <span class="app-text"><span class="app-name">Time Chat</span><span class="app-about">Private conversations between accounts.</span></span>
+        </a></li>
+        <li><a class="app" data-link="blog" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+          <span class="app-text"><span class="app-name">Demo blog</span><span class="app-about">A website you sign in to.</span></span>
         </a></li>
         <li><a class="app" data-link="explorer" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
@@ -132,83 +320,76 @@
         </a></li>
         <li><a class="app" data-link="validators" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 5 6v5.5c0 4.2 3 7.6 7 9.5 4-1.9 7-5.3 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
-          <span class="app-text"><span class="app-name">Validators</span><span class="app-about">Who signs the blocks, and how to run a validator yourself.</span></span>
+          <span class="app-text"><span class="app-name">Validators</span><span class="app-about">Who signs, and how to run one.</span></span>
         </a></li>
-        <li><a class="app" data-link="blog" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
-          <span class="app-text"><span class="app-name">Demo blog</span><span class="app-about">A website you sign in to with your wallet. Write a post and see how a website asks for a payment.</span></span>
-        </a></li>
-        <li data-app-of="test_bitcoin"><a class="app" data-link="market" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg>
-          <span class="app-text"><span class="app-name">Market</span><span class="app-about">Buy and sell seconds for test bitcoin, person to person. The chain keeps the orders and nobody holds the bitcoin. In the wallet: More, then Market.</span></span>
+        <li><a class="app" data-link="faucet" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10Z"/></svg>
+          <span class="app-text"><span class="app-name">Faucet</span><span class="app-about">Free test seconds.</span></span>
         </a></li>
         <li data-app-of="test_bitcoin"><a class="app" data-link="test_bitcoin" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M10 8v8M10 8h3a2 2 0 0 1 0 4h-3M10 12h3.5a2 2 0 0 1 0 4H10M11.5 6.5V8M11.5 16v1.5"/></svg>
-          <span class="app-text"><span class="app-name">Test bitcoin</span><span class="app-about">Play bitcoin for trying the market: get an address to be paid at, or pay one. It is worth nothing and lives on this test network only.</span></span>
-        </a></li>
-        <li data-app-of="chat"><a class="app" data-link="chat" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5v-8Z"/></svg>
-          <span class="app-text"><span class="app-name">Time Chat</span><span class="app-about">Private conversations between Time accounts. Sign in with your wallet and compare a safety code with the person you write to.</span></span>
+          <span class="app-text"><span class="app-name">Test bitcoin</span><span class="app-about">Play bitcoin, worth nothing.</span></span>
         </a></li>
         <li><a class="app" data-link="device" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/><path d="m9.5 10.5 1.8 1.8 3.2-3.3"/></svg>
-          <span class="app-text"><span class="app-name">Check this device</span><span class="app-about">Find out whether this phone or computer could open your wallet with your fingerprint or face. A trial: nothing is sent.</span></span>
+          <span class="app-text"><span class="app-name">Check this device</span><span class="app-about">Can it lock your keys?</span></span>
         </a></li>
         <li data-app-of="hardware"><a class="app" data-link="hardware" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5 9.6 3h4.8l.6 3.5M9 17.5l.6 3.5h4.8l.6-3.5M12 9.5V12l1.5 1"/></svg>
-          <span class="app-text"><span class="app-name">Time Watch</span><span class="app-about">An open design for a watch that pays by touch, drawn in 3D: its parts, secure chips and fingerprint sensor, and the plan for watch makers. A design only: no watch is built.</span></span>
+          <span class="app-text"><span class="app-name">Time Watch</span><span class="app-about">A design only: no watch is built.</span></span>
         </a></li>
         <li data-app-of="source"><a class="app" data-link="developers" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5"/></svg>
-          <span class="app-text"><span class="app-name">For developers</span><span class="app-about">Take payments in your website or app: the API, deposits and withdrawals, and proofs you check yourself.</span></span>
+          <span class="app-text"><span class="app-name">For developers</span><span class="app-about">Sign-in and payments in your app.</span></span>
         </a></li>
         <li data-app-of="source"><a class="app" data-link="source" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 3-3 3.5-10 5"/></svg>
-          <span class="app-text"><span class="app-name">Source code</span><span class="app-about">The node, the wallet, the SDK and these pages are open source under the Apache 2.0 licence.</span></span>
+          <span class="app-text"><span class="app-name">Source code</span><span class="app-about">Open source, Apache 2.0.</span></span>
         </a></li>
+      </ul>
+
+      <div class="next reveal">
+        <div class="next-text">
+          <p class="tag draft">Planned, not built</p>
+          <h3>Room for the apps that come next</h3>
+          <p class="soft">An app keeps its own data and uses Time for sign-in and money. The chain runs no user programs: apps get fixed building blocks instead, each one capped, visible and cancellable by the owner.</p>
+          <span data-app-of="source"><a class="quiet-link" data-link="developers" rel="noopener noreferrer">Build on Time today</a></span>
+        </div>
+        <ul class="blocks">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12a7.5 7.5 0 0 1 13-5M19.5 12a7.5 7.5 0 0 1-13 5M17.5 3.5V7H14M6.5 20.5V17H10"/></svg><span>Subscriptions</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M9 12h6"/></svg><span>Phone to phone, offline</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v6M12 10l-6 5v5M12 10l6 5v5M12 10v10"/></svg><span>One payment, several people</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/><path d="M8.5 3.8 12 2l3.5 1.8"/></svg><span>Holds and escrow</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5M13.5 9.5l2 2"/></svg><span>Keys with a budget</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M2.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M13.5 14.4c.9-.3 1.9-.4 3-.4 2.800 0 4.4 1.800 5 5"/></svg><span>Shared accounts</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="endcard reveal" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">Your first 60 seconds are free.</h2>
+      <ol class="steps">
+        <li><span class="step-n" aria-hidden="true">1</span>Create your account</li>
+        <li><span class="step-n" aria-hidden="true">2</span>Get test time</li>
+        <li><span class="step-n" aria-hidden="true">3</span>Send some to a friend</li>
+      </ol>
+      <p class="cta-row">
+        <a class="button invert" data-link="wallet" rel="noopener noreferrer">Open an account</a>
+        <a class="button invert secondary" data-link="faucet" rel="noopener noreferrer">Open the faucet</a>
+      </p>
+    </section>
+
+    <section class="notice" aria-labelledby="test-title">
+      <h2 id="test-title">This is a test network</h2>
+      <ul>
+        <li>The seconds here have no value, and neither has the test bitcoin.</li>
+        <li>The network may be reset at any time, and everything on it erased.</li>
+        <li>The software has not had its outside audit yet.</li>
+        <li id="ends">The end date of this test network is not set on this page.</li>
       </ul>
     </section>
 
-    <section class="part steps-part" aria-labelledby="steps-title">
-      <h2 id="steps-title">Try it in four steps</h2>
-      <ol class="steps">
-        <li class="card">
-          <h3>Create your account</h3>
-          <p>Open the wallet and choose a name and a password. Your key is made in your browser, and the password never leaves it.</p>
-          <a class="button" data-link="wallet" rel="noopener noreferrer">Open the wallet</a>
-        </li>
-        <li class="card">
-          <h3>Get test time</h3>
-          <p>The wallet has a button for it. The faucet page is the other way: type your @name there.</p>
-          <a class="button secondary" data-link="faucet" rel="noopener noreferrer">Open the faucet</a>
-        </li>
-        <li class="card">
-          <h3>Send some to a friend</h3>
-          <p>In the wallet, send seconds to your friend's @name. The wallet shows what you are about to send before you approve.</p>
-          <a class="button secondary" data-link="wallet" rel="noopener noreferrer">Open the wallet</a>
-        </li>
-        <li class="card">
-          <h3>Sign in to the demo blog</h3>
-          <p>Sign in with your wallet, write a post, and see how a website asks for a payment.</p>
-          <a class="button secondary" data-link="blog" rel="noopener noreferrer">Open the blog</a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="card part keys-part" aria-labelledby="keys-title">
-      <h2 id="keys-title">Your keys in one minute</h2>
-      <dl class="keys">
-        <dt><span class="tag day">Every day</span></dt>
-        <dd>Your @name and your password. The password unlocks the key that this browser keeps for you.</dd>
-        <dt><span class="tag safe">Keep safe</span></dt>
-        <dd>The backup file. With it and your password you can open your account in another browser. Your password alone cannot bring the key back once this browser's data is cleared.</dd>
-        <dt><span class="tag later">After "Protect my account"</span></dt>
-        <dd>Your five recovery words, written by hand on paper: paper is the safest place for them. The wallet shows them only once. Under Keys you can add a Recovery Kit, so that the paper alone is not enough. Anyone who has the paper can ask to take over your account: that waits, and the Alerts at the top of the wallet's Home tell you. Only your recovery words can stop it, so keep two copies in different places.</dd>
-      </dl>
-      <a class="quiet-link" data-link="wallet" rel="noopener noreferrer">The wallet explains it in full</a>
-    </section>
-
-    <footer>Time test network. Nothing here is money.</footer>
+    <footer>Time test network. Nothing here is money. The pictures on this page are drawings with example figures; the figures under "The network now" are read from the chain.</footer>
   </main>
 </body>
 </html>

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Time network API",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "Look up blocks, actions and accounts of a Time network, detect deposits, submit signed actions and follow new blocks and payments.\n\nAmounts are decimal strings of microseconds. Heights, nonces and account numbers are decimal strings too.\n\nAnswers marked `\"source\": \"index\", \"proven\": false` come from this server's index: a convenience, not a proof. Each carries what is needed to verify it with the SDK and your own trust anchor. Account state is marked `\"source\": \"state_proof\"` and carries the proof this server checked.\n\nUnknown or repeated query parameters are refused with 400, so a misspelled filter never returns an unfiltered list. The address of a request is a plain path with an optional query: a fragment, another host, dot segments or backslashes are refused with 400.\n\nA page of another site may read the API only through CORS, from an origin the operator allows: a browser that loads an address under /v1/ for another site as an image, script, style sheet, object, frame or prefetch is refused with 403 `cross_site_refused`. Programs, and people who follow a link, are not affected. A request that carries a body ends its connection with its answer.\n\nAnswers that do not depend on the route (an unknown route, another method, a refused origin) are listed under `x-any-request`.\n\nOn a network whose genesis has the `market` setting, the routes under `/v1/market` and `/v1/accounts/{id}/market` serve the market of seconds against bitcoin: the book of open orders, the open fills, the trades and the candles. Validators are the only authority. The lists are this server's index of rows the state proved (`market_index.as_of_height` says of which height, `market_index.consistent` whether the rows held number what the proven summary counts); a single order, fill or receiving script comes with its proof, and a wallet reads the row that way before it shows an address to pay. Prices of trades and candles are records of proven payments at the prices of their fills. They are not what a second is worth: no rule of the chain reads them, and two accounts of one person can trade with each other at any price. On any other network these routes answer 404 `no_market`, except `GET /v1/market/usd`: an estimate of one bitcoin in US dollars from public exchange prices, which reads nothing of the chain and answers on any network."
   },
   "servers": [
@@ -4062,7 +4062,7 @@
               "supply_micros": {
                 "type": "string",
                 "pattern": "^(0|[1-9][0-9]*)$",
-                "description": "Every second that exists: the sum of the four parts. One second is made for each second of the chain, so it equals `elapsed_micros`"
+                "description": "Every second that exists: the sum of the parts. One second is made for each second of the chain, so it equals `elapsed_micros`"
               },
               "supply_equals_elapsed": {
                 "type": "boolean"
@@ -4095,6 +4095,11 @@
                     "type": "string",
                     "pattern": "^(0|[1-9][0-9]*)$",
                     "description": "auction_reserve_total"
+                  },
+                  "in_market": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$",
+                    "description": "Only on a network with the market: the seconds the market holds for its orders and trades (market_micros)"
                   }
                 }
               },

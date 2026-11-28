@@ -6,7 +6,7 @@ import { createLockUI } from './device-lock-ui.mjs';
 import { madeDialog } from './made-dialog.mjs';
 import { gatherDialog } from './entropy-dialog.mjs';
 import { setGatherer, forgetGathered, readyToMake } from './entropy.mjs';
-import { GenerationFence, PendingReservations, isLimitChange, retireReservation, withSigningLock, parseSeconds, formatSeconds, acceptApprovalEvent, APPROVAL_NOT_UNDERSTOOD, IDLE_LOCK_MS } from './guards.mjs';
+import { GenerationFence, PendingReservations, isLimitChange, retireReservation, withSigningLock, parseSeconds, formatSeconds, timeWords, acceptApprovalEvent, APPROVAL_NOT_UNDERSTOOD, IDLE_LOCK_MS } from './guards.mjs';
 import { createPrivateStore, orderMarkers, withReceipt, sentSinceOf } from './locked-store.mjs';
 import { pendingIsObsolete, poolSharesForDeposit, registrationPendingDisposition, emergencyCancelSlot, nonceCancelSlot, recoveryFrozen, authorityReservationObsolete, emergencyReservationObsolete, createUpgradeMonitor, upgradeRequiredScreen, failureNotice, gatewayNotification, sponsorReceiptBinds, askFaucet, faucetReceiptPays, sentNotice, durationWords, keysView } from './actions.mjs';
 import { createRecoveryUI } from './recovery.mjs';
@@ -336,6 +336,9 @@ async function restoreBackup(event){event.preventDefault();await run(async()=>{
   notice(imported.made?'Backup restored. Open your account with the password the wallet just made for it. No new key was made. Your old backup file still opens with the password you chose: once your account is open, download a new file under Keys, and destroy the old one.':'Backup restored. Open your account with the password of the backup file. No new key was made.');
 });}
 function seconds(value) { return formatSeconds(String(value || '0')); }
+// Home's balance of a minute or more is read as time, above its seconds (guards.mjs, timeWords); `null` when no
+// account is open.
+function showBalanceTime(micros) { const words = micros === null ? null : timeWords(String(micros || '0')); $('balance-time').textContent = words ?? ''; $('balance-time').hidden = words === null; $('balance-line').className = words === null ? 'balance' : 'balance exact'; }
 function row(title, detail, buttonText, action) {
   const r = textNode('div', '', 'row'), copy = document.createElement('div');
   copy.append(textNode('strong', title)); if (detail) copy.append(textNode('small', detail)); r.append(copy);
@@ -894,7 +897,7 @@ async function refresh() {
   // Home: the balance, the name, and that this browser checked them against the network itself.
   $('account-name').textContent = $('receive-name').textContent = $('more-name').textContent = '@' + account.name;
   $('account-initial').textContent = $('more-initial').textContent = account.name.slice(0, 1).toUpperCase();
-  $('account-number').textContent = `Account number ${account.id}`; $('receive-number').textContent = String(account.id); $('balance').textContent = seconds(account.balance);
+  $('account-number').textContent = `Account number ${account.id}`; $('receive-number').textContent = String(account.id); $('balance').textContent = seconds(account.balance); showBalanceTime(account.balance);
   $('account-verification').textContent = 'Checked by this browser'; $('account-verification').className = 'badge ok'; $('proof-height').textContent = `against the network at block ${state.height}`;
   $('fee-label').textContent = seconds(networkFee()); $('bank-pot').textContent = seconds(state.bank) + ' s'; $('auction-epoch').textContent = String(state.auction_epoch);
   // A network that pays all new time to validators and their stakers has no bitcoin auction: staking is how to earn.
@@ -997,7 +1000,7 @@ function showPanel(name) {
 function clearHome() {
   document.body.classList.remove('vault-account');
   $('vault-manage').hidden = true;
-  $('balance').textContent = '—'; $('account-name').textContent = '@—'; $('account-number').textContent = ''; $('proof-height').textContent = '';
+  $('balance').textContent = '—'; showBalanceTime(null); $('account-name').textContent = '@—'; $('account-number').textContent = ''; $('proof-height').textContent = '';
   $('account-verification').textContent = 'Not checked yet'; $('account-verification').className = 'badge';
   $('approval-account').hidden = true; $('approval-account').textContent = '';
   $('send-result').hidden = true; $('send-result-text').textContent = ''; $('home-backup').hidden = true; $('home-pending').hidden = true;

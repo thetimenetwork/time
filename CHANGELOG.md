@@ -9,6 +9,23 @@ Two marks are used:
 
 "Not yet run on real devices" means that it ran in tests and in Chrome with its virtual authenticator only: no phone, no Windows Hello or Touch ID, no Safari or Firefox.
 
+## 28 November 2026, fourth publication of the day: the calendar of the dates and files that prove themselves, on the main page
+
+Two things that are built and are not on any network yet are shown on the main page, each with a picture that plays. This publication brings their pictures and their words only: the source of the calendar, of the rules for named assets and of the content service is not in it.
+
+### The main page
+
+- **The calendar of the dates** (`web-v4/site`). A month; a dot under each day somebody owns; a day nobody owns is picked, bought for seconds and becomes the reader's, with a line of text, a picture and a voice. The words under it: every day exists once, and its owner keeps it, gives it away or sells it at a price of their own.
+- **Files that prove themselves.** A picture is given a name made from its own bytes, in the form IPFS uses; the file is stored, 32 bytes of the name go on the chain, and whoever opens the file checks the bytes against the name. The page says the name is made the way IPFS names files. It does not say that a file is on the IPFS network: this version announces nothing to it.
+- **Each says where it stands.** As the page is written, both stand under "Built. Not on this network yet." and nothing leads to them, so a reader without the script reads the same. On a network whose settings name the app, the script puts "On the test network" in place of that tag, and for the calendar a link and a tile among the apps.
+- **Rule change**: `site-config.json` takes two more optional addresses, `dates` (the calendar) and `ipfs` (the content gateway), each an `https://` address like the other apps'. A settings file without them stays valid. Nothing that launches a network writes them yet.
+- The pictures follow the page's rules for pictures: drawn by the stylesheet, stopped by the button, finished and still for a reader who asked the system for less movement. The figures in them are examples and say so.
+
+### What has run
+
+- **On the public test network**, in Chrome: the main page at 320, 390, 768 and 1280 px, light and dark, with every step of the two pictures; then without the script, and with less movement asked for. Both stand under "Built. Not on this network yet.", nothing leads to either, the other links of the page lead where they did, and nothing runs off the side of the page. The wallet's browser check was not run again: this change is the main page's alone, and the faucet had given that connection its accounts of the day.
+- **Not run**: a network that has either app, so the tag "On the test network", the link and the tile were seen only on a stand-in for the network's settings. A phone, Safari, Firefox, a screen reader.
+
 ## 28 November 2026, third publication of the day: the main page in pictures, and balances read as time
 
 ### The main page

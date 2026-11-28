@@ -8,7 +8,12 @@ export const LINK_KEYS = Object.freeze(['wallet', 'faucet', 'explorer', 'blog'])
 /// Apps of the project that a network may not have: each card is shown only when its address is set.
 /// `test_bitcoin` is set on a network that has the market of seconds against bitcoin: the address of the page that
 /// hands out its play bitcoin. The market's own card is shown with it and leads to the wallet, where the market is.
-export const APP_KEYS = Object.freeze(['hardware', 'source', 'chat', 'test_bitcoin']);
+/// `dates` is set on a network that has named assets: the address of the calendar, where a person buys a date and
+/// makes it theirs.
+/// `ipfs` is set on a network that has the content service: the address of its gateway, where files are read by the
+/// name made from their bytes. The page links to neither while it is not set, and says of each "not on this network
+/// yet" (data-app-not) in place of "on the test network" (data-app-of).
+export const APP_KEYS = Object.freeze(['hardware', 'source', 'chat', 'test_bitcoin', 'dates', 'ipfs']);
 export const REQUIRED_KEYS = Object.freeze([...LINK_KEYS, 'api', 'network_name', 'ends']);
 export const KEYS = Object.freeze([...REQUIRED_KEYS, ...APP_KEYS]);
 export const EVERY_MS = 10000;
@@ -355,6 +360,8 @@ if (typeof document !== 'undefined') {
     if (problems.length && !$('config-note').textContent) note(`Some parts of this page are not set: ${problems.join(' ')}`);
     // An app the network does not have is not offered; a missing address of the network's own pages is said.
     for (const card of document.querySelectorAll('[data-app-of]')) card.hidden = !config[card.dataset.appOf];
+    // What is built and waits for a network says so, until this network has it.
+    for (const tag of document.querySelectorAll('[data-app-not]')) tag.hidden = Boolean(config[tag.dataset.appNot]);
     for (const link of document.querySelectorAll('[data-link]')) {
       // A hidden card is not offered at all: its link is neither a link nor a button that leads nowhere.
       if (link.closest('[data-app-of]')?.hidden) { link.removeAttribute('href'); continue; }

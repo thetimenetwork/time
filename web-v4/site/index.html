@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Time is a currency whose unit is the second. See why it was built, what it does today on its test network (pay a name, swap with bitcoin, sign in to websites, protect your account) and open an account.">
+  <meta name="description" content="Time is a currency whose unit is the second. See why it was built, what it does today on its test network (pay a name, swap with bitcoin, sign in to websites, protect your account), what is built next (a calendar of dates you can own, files that prove themselves) and open an account.">
   <title>Time: money that counts in seconds</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
@@ -183,6 +183,57 @@
 
       <div class="feature flip reveal">
         <div class="feature-art">
+          <div class="scene dates" data-scene data-steps="6" data-rest="5" data-step="5" data-done="0 1 2 3 4 5" data-beats="1400,1000,1800,1000,1800,3200" role="img" aria-label="The calendar of the Dates app, February 2027. A day that nobody owns, the 14th, is picked and bought for 20 seconds. It becomes yours, with a line of text, a picture and a voice.">
+            <div class="cal-card" aria-hidden="true">
+              <div class="cal-head"><span class="cal-month">February 2027</span><span class="tag">Example</span></div>
+              <ol class="cal-week"><li>M</li><li>T</li><li>W</li><li>T</li><li>F</li><li>S</li><li>S</li></ol>
+              <ol class="cal-grid">
+                <li>1</li><li>2</li><li class="owned">3</li><li>4</li><li>5</li><li>6</li><li>7</li>
+                <li>8</li><li class="owned">9</li><li>10</li><li class="owned">11</li><li>12</li><li>13</li><li class="pick"><span class="tap"></span>14</li>
+                <li>15</li><li>16</li><li class="owned">17</li><li>18</li><li>19</li><li>20</li><li>21</li>
+                <li class="owned">22</li><li>23</li><li>24</li><li>25</li><li class="owned">26</li><li>27</li><li>28</li>
+              </ol>
+              <div class="cal-foot">
+                <p class="cal-pane p0">Every day exists once. Pick one that nobody owns.</p>
+                <div class="cal-pane p1"><span class="pane-text"><b>14 February 2027</b><small>Nobody owns it · 20 s</small></span><span class="pane-button"><span class="tap"></span>Buy this date</span></div>
+                <div class="cal-pane p2"><svg class="memo-pic" viewBox="0 0 48 48" focusable="false"><circle cx="34" cy="14" r="5"/><path d="M0 41 15 23l10 11 8-8 15 15v7H0z"/></svg><span class="pane-text"><b>The day we met</b><span class="memo-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><small>0:12</small></span></span><span class="memo-yours">Yours</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag" data-app-of="dates" hidden>On the test network</p>
+          <p class="tag draft" data-app-not="dates">Built. Not on this network yet.</p>
+          <h3>Own a day of the calendar</h3>
+          <p class="soft">Every day exists once. Buy one with seconds and make it yours with a line, a picture and a voice. Keep it, give it away, or sell it at your own price.</p>
+          <span data-app-of="dates" hidden><a class="quiet-link" data-link="dates" rel="noopener noreferrer">Open the calendar</a></span>
+        </div>
+      </div>
+
+      <div class="feature reveal">
+        <div class="feature-art">
+          <div class="scene files" data-scene data-steps="5" data-rest="4" data-step="4" data-done="0 1 2 3 4" data-beats="1300,2000,1300,1300,3200" role="img" aria-label="A picture is given a name made from its own bytes, in the form IPFS uses. The file is stored, 32 bytes of the name go on the chain, and the device that opens the file checks the bytes against the name.">
+            <div class="files-card" aria-hidden="true">
+              <div class="file-row"><span class="file-thumb"><svg viewBox="0 0 48 48" focusable="false"><circle cx="34" cy="14" r="5"/><path d="M0 41 15 23l10 11 8-8 15 15v7H0z"/></svg><span class="scan"></span></span><span class="pane-text"><b>picture.jpg</b><small>412 KB</small></span><span class="tag">Example</span></div>
+              <div class="cid-box">
+                <span class="cid-label">Its name, made from its bytes</span>
+                <span class="cid"><span class="ghost">bafkrei…</span><span class="typed">bafkreifzjut3te…wof36n5e</span></span>
+                <span class="cid-ok"><svg viewBox="0 0 24 24" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>The bytes match the name</span>
+              </div>
+              <ol class="files-track"><li>Stored</li><li>32 bytes on chain</li><li>Checked when read</li></ol>
+            </div>
+          </div>
+        </div>
+        <div class="feature-text">
+          <p class="tag" data-app-of="ipfs" hidden>On the test network</p>
+          <p class="tag draft" data-app-not="ipfs">Built. Not on this network yet.</p>
+          <h3>Files that prove themselves</h3>
+          <p class="soft">A picture or a voice is named by a fingerprint of its own bytes, the way IPFS names files. The chain keeps 32 bytes of it, and the device that opens the file checks the rest.</p>
+        </div>
+      </div>
+
+      <div class="feature flip reveal">
+        <div class="feature-art">
           <div class="scene watch" data-scene data-steps="5" data-rest="4" data-step="4" data-done="0 1 2 3 4" data-beats="1700,1700,1300,1300,3000" role="img" aria-label="A drawing of the Time Watch: it shows the time, then a payment of 12 seconds to @cafe, a touch on the fingerprint pad, and Paid.">
             <svg viewBox="0 0 240 280" aria-hidden="true" focusable="false">
               <path class="w-strap" d="M88 6h64l8 62H80z"/><path class="w-strap" d="M80 212h80l-8 62H88z"/>
@@ -305,6 +356,10 @@
         <li data-app-of="test_bitcoin"><a class="app" data-link="market" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg>
           <span class="app-text"><span class="app-name">Market</span><span class="app-about">Swap seconds and test bitcoin.</span></span>
+        </a></li>
+        <li data-app-of="dates" hidden><a class="app" data-link="dates" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/></svg>
+          <span class="app-text"><span class="app-name">Dates</span><span class="app-about">Own a day of the calendar and make it yours.</span></span>
         </a></li>
         <li data-app-of="chat"><a class="app" data-link="chat" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5v-8Z"/></svg>

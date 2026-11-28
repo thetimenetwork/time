@@ -1,5 +1,5 @@
 // The pictures of the main page that play: the wallet on a phone, the Swap, a website that signs you in, the owner's
-// controls and the watch. Each is drawn by the stylesheet, step by step; this script only says which step a picture
+// controls, the calendar of the dates, a file that proves itself and the watch. Each is drawn by the stylesheet, step by step; this script only says which step a picture
 // is at, by two attributes on it: data-step (the step) and data-done (every step reached, "0 1 2"). It writes no
 // markup and no style, loads nothing and asks nothing.
 // A picture plays only while it is in view, the page is shown, and the reader has neither asked the system for less

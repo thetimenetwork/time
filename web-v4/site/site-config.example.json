@@ -9,5 +9,7 @@
   "hardware": "https://hardware.example",
   "source": "https://source.example/time",
   "chat": "https://chat.example",
-  "test_bitcoin": "https://faucet.example/bitcoin/"
+  "test_bitcoin": "https://faucet.example/bitcoin/",
+  "dates": "https://site.example/dates/",
+  "ipfs": "https://ipfs.example"
 }

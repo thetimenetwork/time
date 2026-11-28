@@ -253,9 +253,9 @@ main { max-width: 68rem; margin: 0 auto; padding: 0 var(--gutter) var(--s6); }
 .swap[data-done~="3"] .swap-button { opacity: 0; }
 .swap-track { grid-area: 1 / 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); opacity: 0; transition: opacity var(--sheet) var(--ease); }
 .swap[data-done~="3"] .swap-track { opacity: 1; }
-.swap-track li { position: relative; padding-top: 1.875rem; color: var(--soft); text-align: center; font-size: .75rem; font-weight: 700; transition: color var(--sheet) var(--ease); }
-.swap-track li::before { content: "\2713"; position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-left: -.6875rem; border: 2px solid var(--edge); border-radius: 50%; background: var(--card); color: transparent; font-size: .75rem; line-height: 1; transition: background-color var(--sheet) var(--ease), border-color var(--sheet) var(--ease), color var(--sheet) var(--ease); }
-.swap-track li + li::after { content: ""; position: absolute; top: .625rem; right: calc(50% + .875rem); width: calc(100% - 1.75rem); height: 2px; background: var(--line); }
+.swap-track li, .files-track li { position: relative; padding-top: 1.875rem; color: var(--soft); text-align: center; font-size: .75rem; font-weight: 700; transition: color var(--sheet) var(--ease); }
+.swap-track li::before, .files-track li::before { content: "\2713"; position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-left: -.6875rem; border: 2px solid var(--edge); border-radius: 50%; background: var(--card); color: transparent; font-size: .75rem; line-height: 1; transition: background-color var(--sheet) var(--ease), border-color var(--sheet) var(--ease), color var(--sheet) var(--ease); }
+.swap-track li + li::after, .files-track li + li::after { content: ""; position: absolute; top: .625rem; right: calc(50% + .875rem); width: calc(100% - 1.75rem); height: 2px; background: var(--line); }
 .swap[data-done~="3"] .swap-track li:nth-child(1), .swap[data-done~="4"] .swap-track li:nth-child(2), .swap[data-done~="5"] .swap-track li:nth-child(3) { color: var(--ink); }
 .swap[data-done~="3"] .swap-track li:nth-child(1)::before, .swap[data-done~="4"] .swap-track li:nth-child(2)::before, .swap[data-done~="5"] .swap-track li:nth-child(3)::before { border-color: var(--ok); background: var(--ok); color: var(--page); }
 
@@ -306,6 +306,66 @@ main { max-width: 68rem; margin: 0 auto; padding: 0 var(--gutter) var(--s6); }
 .words i { width: .75rem; height: .5rem; border-radius: .25rem; background: var(--track); transition: background-color var(--sheet) var(--ease); }
 .guard[data-done~="4"] .words i { background: var(--ink); }
 .words i:nth-child(2) { transition-delay: 120ms; } .words i:nth-child(3) { transition-delay: 240ms; } .words i:nth-child(4) { transition-delay: 360ms; } .words i:nth-child(5) { transition-delay: 480ms; }
+
+/* The calendar of the dates: a month, a dot under each day somebody owns, and one free day that is picked, bought and
+   becomes the reader's. The line under the month changes with it: what to do, the day and its price, then what its
+   owner put on it. */
+.cal-card { width: min(100%, 22rem); padding: var(--s4); border: 1px solid var(--line); border-radius: 1.5rem; background: var(--card); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.cal-head .tag, .file-row .tag { flex: none; color: var(--soft); }
+.cal-month { font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; }
+.cal-week, .cal-grid { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; text-align: center; }
+.cal-week { color: var(--soft); font-size: .6875rem; font-weight: 700; }
+.cal-grid { gap: .125rem 0; margin-top: var(--s1); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-grid li { position: relative; display: grid; place-items: center; width: 100%; max-width: 2.25rem; aspect-ratio: 1; border-radius: .75rem; transition: background-color var(--sheet) var(--ease), color var(--sheet) var(--ease), box-shadow var(--fast) var(--ease); }
+.cal-grid .owned::after { content: ""; position: absolute; bottom: .1875rem; left: 50%; width: .25rem; height: .25rem; margin-left: -.125rem; border-radius: 50%; background: var(--edge); }
+.dates[data-done~="1"] .pick { box-shadow: inset 0 0 0 2px var(--ink); }
+.dates[data-done~="4"] .pick { background: var(--ink); color: var(--page); }
+.dates[data-step="1"] .pick .tap, .dates[data-step="3"] .pane-button .tap { animation: tap 800ms var(--ease) both; }
+.cal-foot { display: grid; align-items: center; min-height: 3.5rem; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.cal-pane { grid-area: 1 / 1; min-width: 0; margin: 0; opacity: 0; transform: translateY(.5rem); transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
+.dates:not([data-done~="2"]) .p0, .dates[data-done~="2"]:not([data-done~="4"]) .p1, .dates[data-done~="4"] .p2 { opacity: 1; transform: none; transition: opacity var(--sheet) var(--ease) 120ms, transform var(--sheet) var(--ease) 120ms; }
+.p0 { color: var(--soft); font-size: .9375rem; }
+.p1, .p2 { display: flex; align-items: center; gap: var(--s2) var(--s3); }
+.p1 { flex-wrap: wrap; justify-content: space-between; }
+.pane-text { display: grid; min-width: 0; line-height: 1.3; }
+.pane-text b { font-weight: 700; }
+.pane-text small { color: var(--soft); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.pane-button { position: relative; display: grid; place-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: var(--pill); background: var(--ink); color: var(--page); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+.memo-pic, .file-thumb svg { display: block; flex: none; width: 3rem; height: 3rem; border-radius: .75rem; background: var(--track); fill: var(--edge); }
+.p2 .pane-text { flex: 1; gap: .25rem; }
+.memo-voice { display: flex; align-items: center; gap: .1875rem; height: 1.125rem; }
+.memo-voice i { width: .1875rem; height: 100%; border-radius: var(--pill); background: var(--ink); transform: scaleY(.15); transition: transform var(--sheet) var(--ease); }
+.memo-voice small { margin-left: var(--s1); }
+.dates[data-done~="5"] .memo-voice i { transform: scaleY(.45); }
+.dates[data-done~="5"] .memo-voice i:nth-child(2n) { transform: scaleY(.95); }
+.dates[data-done~="5"] .memo-voice i:nth-child(3n) { transform: scaleY(.7); }
+.memo-voice i:nth-child(n+4) { transition-delay: 90ms; } .memo-voice i:nth-child(n+7) { transition-delay: 180ms; }
+.memo-yours { flex: none; padding: .125rem .625rem; border-radius: var(--pill); background: var(--ok-bg); color: var(--ok); font-size: .8125rem; font-weight: 700; }
+
+/* A file that proves itself: its bytes are read, its name is written out, and three things follow: it is stored, 32
+   bytes of the name go on the chain, and whoever opens it checks the bytes against the name. The name is written
+   only on the way in: when the picture starts again it is gone at once. */
+.files-card { display: grid; gap: var(--s3); width: min(100%, 22rem); padding: var(--s4); border: 1px solid var(--line); border-radius: 1.5rem; background: var(--card); }
+.file-row { display: flex; align-items: center; gap: var(--s3); }
+.file-row .pane-text { flex: 1; }
+.file-thumb { position: relative; flex: none; display: block; border-radius: .75rem; overflow: hidden; }
+.scan { position: absolute; top: 0; left: 0; right: 0; height: .25rem; background: var(--ink); opacity: 0; }
+.files[data-step="1"] .scan { animation: scan 1100ms var(--ease) both; }
+@keyframes scan { 0% { opacity: 0; transform: none; } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(2.75rem); } }
+.cid-box { display: grid; gap: .125rem; padding: var(--s4); border-radius: 1rem; background: var(--surface); }
+.cid-label { color: var(--soft); font-size: .8125rem; font-weight: 600; }
+.cid { display: grid; font: 700 .9375rem/1.6 var(--mono); overflow-wrap: anywhere; }
+.cid > * { grid-area: 1 / 1; }
+.cid .typed { clip-path: inset(0 100% 0 0); }
+.files[data-done~="1"] .cid .ghost { opacity: 0; transition: opacity var(--fast) var(--ease) 400ms; }
+.files[data-done~="1"] .cid .typed { opacity: 1; clip-path: inset(0); transition: clip-path 1200ms steps(24, end) 500ms; }
+.cid-ok { display: flex; align-items: center; gap: .375rem; color: var(--ok); font-size: .8125rem; font-weight: 700; opacity: 0; transform: translateY(.25rem); transition: opacity var(--sheet) var(--ease), transform var(--sheet) var(--ease); }
+.cid-ok svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.files[data-done~="4"] .cid-ok { opacity: 1; transform: none; }
+.files-track { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.files[data-done~="2"] .files-track li:nth-child(1), .files[data-done~="3"] .files-track li:nth-child(2), .files[data-done~="4"] .files-track li:nth-child(3) { color: var(--ink); }
+.files[data-done~="2"] .files-track li:nth-child(1)::before, .files[data-done~="3"] .files-track li:nth-child(2)::before, .files[data-done~="4"] .files-track li:nth-child(3)::before { border-color: var(--ok); background: var(--ok); color: var(--page); }
 
 /* The watch, drawn from the front: its strap, its case with the fingerprint pad at three o'clock, and its face. */
 .watch svg { display: block; width: min(100%, 15rem); height: auto; overflow: visible; }

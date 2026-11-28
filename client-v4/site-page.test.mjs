@@ -26,7 +26,7 @@ test('an address becomes a link only if it is https:// (or http://127.0.0.1 with
 test('the settings file: every value checked, the problems said, the example complete', async () => {
   const example = JSON.parse(await file('site-config.example.json'));
   assert.deepEqual(Object.keys(example), KEYS);
-  assert.deepEqual(readConfig(example), { config: { wallet: 'https://wallet.example/', faucet: 'https://faucet.example/', explorer: 'https://api.example/explorer/', blog: 'https://blog.example/', api: 'https://api.example', network_name: 'Time test network', ends: '2026-12-20', hardware: 'https://hardware.example/', source: 'https://source.example/time', chat: 'https://chat.example/', test_bitcoin: 'https://faucet.example/bitcoin/' }, problems: [] });
+  assert.deepEqual(readConfig(example), { config: { wallet: 'https://wallet.example/', faucet: 'https://faucet.example/', explorer: 'https://api.example/explorer/', blog: 'https://blog.example/', api: 'https://api.example', network_name: 'Time test network', ends: '2026-12-20', hardware: 'https://hardware.example/', source: 'https://source.example/time', chat: 'https://chat.example/', test_bitcoin: 'https://faucet.example/bitcoin/', dates: 'https://site.example/dates/', ipfs: 'https://ipfs.example/' }, problems: [] });
   const empty = readConfig({});
   assert.deepEqual(empty.config, Object.fromEntries(KEYS.map(key => [key, null])));
   // An app's address may be left out: its card is not shown, and nothing is said.
@@ -123,29 +123,50 @@ test('the page: exactly its files, nothing loaded from outside its folder, no in
   // What is not real is said where it is shown: the watch is a design, the building blocks are planned, the figures
   // in the pictures are examples, and the measurements say where they were made.
   for (const words of ['Design draft. No watch is built.', 'A design only: no watch is built.', 'Planned, not built', '<span class="tag">Example</span>', 'with test bitcoin', 'Measured on a quiet network across three continents.', 'Measured on seven validators across three continents.', 'The pictures on this page are drawings with example figures']) assert(html.includes(words), words);
-  // The action of the page, the three steps, and the twelve apps. An app the network may not have (data-app-of)
+  // The action of the page, the three steps, and the thirteen apps. An app the network may not have (data-app-of)
   // is hidden by the script when its address is not set; the network's own pages are always offered.
-  assert.equal((html.match(/data-link="/g) || []).length, 21);
+  assert.equal((html.match(/data-link="/g) || []).length, 23);
   assert.equal((html.match(/data-link="wallet"[^>]*>Open an account</g) || []).length, 3);
   const derived = Object.keys(derivedLinks({}));
   for (const key of html.matchAll(/data-link="([^"]+)"/g)) assert([...LINK_KEYS_OF_PAGE, ...APP_KEYS, ...derived].includes(key[1]), key[1]);
   for (const card of html.matchAll(/data-app-of="([^"]+)"/g)) assert(APP_KEYS.includes(card[1]), card[1]);
   // Every app card is one link, with its name and its sentence; the icons are drawn inline, not loaded.
-  assert.equal((html.match(/class="app"/g) || []).length, 12);
-  assert.equal((html.match(/class="app-about"/g) || []).length, 12);
+  assert.equal((html.match(/class="app"/g) || []).length, 13);
+  assert.equal((html.match(/class="app-about"/g) || []).length, 13);
+  // What is built but may not be on this network: the calendar of the dates (named assets) and the files that prove
+  // themselves (the content service). Each is shown with its picture either way. Its tag says "not on this network
+  // yet" as the page is written, and so without the script or the settings; the script puts "On the test network"
+  // and the link in its place once the network's settings name the app. Nothing says both.
+  for (const tag of html.matchAll(/data-app-not="([^"]+)"/g)) assert(APP_KEYS.includes(tag[1]), tag[1]);
+  for (const key of ['dates', 'ipfs']) {
+    assert(html.includes(`<p class="tag" data-app-of="${key}" hidden>On the test network</p>\n          <p class="tag draft" data-app-not="${key}">Built. Not on this network yet.</p>`), key);
+    assert.equal((html.match(new RegExp(`data-app-not="${key}"`, 'g')) || []).length, 1, key);
+  }
+  assert.equal((html.match(/data-app-not="/g) || []).length, 2);
+  assert.match(html, /<span data-app-of="dates" hidden><a class="quiet-link" data-link="dates" rel="noopener noreferrer">Open the calendar<\/a><\/span>/);
+  assert.match(html, /<li data-app-of="dates" hidden><a class="app" data-link="dates" rel="noopener noreferrer">/);
+  // The tag, the link and the tile of the calendar; the tag of the files, which have no page of their own to open.
+  assert.deepEqual([(html.match(/data-app-of="dates"/g) || []).length, (html.match(/data-app-of="ipfs"/g) || []).length, (html.match(/data-link="ipfs"/g) || []).length], [3, 1, 0]);
+  assert.match(script, /for \(const card of document\.querySelectorAll\('\[data-app-of\]'\)\) card\.hidden = !config\[card\.dataset\.appOf\];/);
+  assert.match(script, /for \(const tag of document\.querySelectorAll\('\[data-app-not\]'\)\) tag\.hidden = Boolean\(config\[tag\.dataset\.appNot\]\);/);
+  // The pictures of the two say what is an example, and promise nothing the content service does not do: the name
+  // is made the way IPFS makes it; the page does not say the file is on the IPFS network.
+  for (const words of ['Buy this date', 'Nobody owns it', 'the way IPFS names files', 'The chain keeps 32 bytes of it', 'The bytes match the name']) assert(html.includes(words), words);
+  assert.equal((html.match(/<span class="tag">Example<\/span>/g) || []).length, 3);
+  assert(!/on IPFS\b|on the IPFS network|decentrali[sz]ed/i.test(html));
   // The market's card leads to the wallet, and only on a network that has the market (the test bitcoin's address is set).
   assert.deepEqual([derivedLinks({ wallet: 'https://w.example/', test_bitcoin: 'https://f.example/bitcoin/' }).market, derivedLinks({ wallet: 'https://w.example/' }).market, derivedLinks({ test_bitcoin: 'https://f.example/bitcoin/' }).market], ['https://w.example/', null, null]);
   // With the market's card and the test bitcoin's: the picture of the Swap.
   assert.equal((html.match(/data-app-of="test_bitcoin"/g) || []).length, 3);
   assert.match(html, /<div class="feature reveal" data-app-of="test_bitcoin">/);
-  // Each of the four things the page shows says where it stands, in a tag above its name.
-  assert.equal((html.match(/<div class="feature[ "]/g) || []).length, 4);
-  assert.equal((html.match(/<div class="feature-text">\s*<p class="tag(?: draft)?">/g) || []).length, 4);
+  // Each of the six things the page shows says where it stands, in a tag above its name.
+  assert.equal((html.match(/<div class="feature[ "]/g) || []).length, 6);
+  assert.equal((html.match(/<div class="feature-text">\s*<p class="tag(?: draft)?"[^>]*>/g) || []).length, 6);
   // The pictures that play: each says in words what it shows, hides its parts from a screen reader, is written at
   // its last step (so it is whole without the script), and has rules in the stylesheet. A reader can stop them, and
   // one who asked the system for less movement gets none.
   const scenes = [...html.matchAll(/<div class="scene (\w+)" data-scene data-steps="(\d+)" data-rest="(\d+)" data-step="(\d+)" data-done="([\d ]+)" data-beats="([\d,]+)" role="img" aria-label="([^"]{40,})">\s*<(?:div|svg)[^>]*aria-hidden="true"/g)];
-  assert.deepEqual(scenes.map(scene => scene[1]), ['phone', 'swap', 'site', 'guard', 'watch']);
+  assert.deepEqual(scenes.map(scene => scene[1]), ['phone', 'swap', 'site', 'guard', 'dates', 'files', 'watch']);
   assert.equal((html.match(/data-scene/g) || []).length, scenes.length);
   for (const [, kind, steps, rest, step, done, beats] of scenes) {
     const scene = sceneOf({ steps, rest, beats });

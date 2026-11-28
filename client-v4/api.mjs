@@ -14,6 +14,8 @@
 //   validator signatures. This server checks the proof and passes it on (`"source":
 //   "state_proof"`), so the caller can check it again with its own trust anchor.
 // - Submitting passes a signed action to the node. Nothing here holds a key or signs.
+// - The price of a bitcoin in US dollars (GET /v1/market/usd) is an estimate from public exchanges, which this
+//   server asks at addresses fixed in its code or its config file. It says so, and nothing is paid or signed on it.
 //
 // What callers can send is small and checked: every path and query parameter has one accepted
 // form, unknown parameters are refused (a misspelled filter must not quietly return everything),
@@ -512,6 +514,169 @@ export function holderFigures(rows, { named = new Set(), top = 20 } = {}) {
   };
 }
 
+// ------------------------------------------------------------------ the dollar estimate (GET /v1/market/usd)
+/// What one bitcoin is worth in US dollars at a few public exchanges, for a wallet that shows a dollar figure beside
+/// an amount of bitcoin. This server asks the exchanges, not the wallet: the wallet's page connects to its own origin
+/// only, and the address of a person who opens it reaches no exchange. It is an estimate and says so. Nothing is paid
+/// or signed on it, and no rule of the chain reads it.
+/// Each source is named by the form of its answer (`format`), which says where the price is in it. The operator's
+/// config file can replace the list (`usd_price.sources`); a request never names a source.
+export const USD_SOURCES = Object.freeze([
+  { format: 'coinbase', url: 'https://api.coinbase.com/v2/prices/BTC-USD/spot' },
+  { format: 'kraken', url: 'https://api.kraken.com/0/public/Ticker?pair=XBTUSD' },
+  { format: 'bitstamp', url: 'https://www.bitstamp.net/api/v2/ticker/btcusd/' },
+].map(Object.freeze));
+/// The pace of the estimate: a new reading at most every USD_REFRESH_MS, and only when a request comes; an answer
+/// only from a reading at most USD_MAX_AGE_MS old; each exchange is given USD_TIMEOUT_MS and USD_MAX_BYTES of answer;
+/// a request that has nothing to be answered with waits at most USD_WAIT_MS for the reading under way.
+export const USD_REFRESH_MS = 60000, USD_MAX_AGE_MS = 600000, USD_TIMEOUT_MS = 5000, USD_WAIT_MS = 6000, USD_MAX_BYTES = 64 * 1024;
+/// What every answer of the estimate says of itself.
+export const USD_WORD = 'An estimate from public exchange prices. Nothing is paid or signed on it.';
+/// What the exchanges are told of who asks: the kind of program, and nothing of the machine or of its operator.
+export const USD_USER_AGENT = 'time-network-api';
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/// Where each form of answer holds the price of one bitcoin in dollars, as the text the exchange wrote: null when the
+/// answer is not of that form. A price written as a JSON number is not taken, so that no floating point is read.
+export const USD_FORMATS = Object.freeze({
+  // {"data": {"amount": "97123.45", "base": "BTC", "currency": "USD"}}
+  coinbase: (body) => (isRecord(body) && isRecord(body.data) && body.data.base === 'BTC' && body.data.currency === 'USD' ? body.data.amount : null),
+  // {"error": [], "result": {"XXBTZUSD": {"c": ["97123.40000", "0.00100000"], ...}}}: c is the last trade, its price first.
+  kraken: (body) => {
+    if (!isRecord(body) || !Array.isArray(body.error) || body.error.length !== 0 || !isRecord(body.result) || Object.keys(body.result).length !== 1) return null;
+    const pair = Object.values(body.result)[0];
+    return isRecord(pair) && Array.isArray(pair.c) ? pair.c[0] : null;
+  },
+  // {"last": "97123", ...}
+  bitstamp: (body) => (isRecord(body) ? body.last : null),
+});
+const USD_PRICE = /^([0-9]{1,9})(?:\.([0-9]{1,12}))?$/;
+const USD_LEAST_CENTS = 100000n, USD_MOST_CENTS = 10000000000n;
+/// A price as an exchange writes it ("97123.455") in whole cents, rounded half up at the cent (9712346n), without
+/// floating point. Null when it is not text of at most 9 digits with, if any, a point and at most 12 more, or when
+/// it is not between 1,000 and 100,000,000 dollars once rounded.
+export function usdCents(text) {
+  const match = typeof text === 'string' ? USD_PRICE.exec(text) : null;
+  if (!match) return null;
+  const fraction = (match[2] ?? '').padEnd(3, '0');
+  const cents = BigInt(match[1]) * 100n + BigInt(fraction.slice(0, 2)) + (Number(fraction[2]) >= 5 ? 1n : 0n);
+  return cents >= USD_LEAST_CENTS && cents <= USD_MOST_CENTS ? cents : null;
+}
+/// The median of whole numbers (BigInts): the middle one, and of an even count the lower of the two middle ones.
+export function medianOf(values) {
+  const sorted = [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return sorted[Math.floor((sorted.length - 1) / 2)];
+}
+/// Checks a list of sources of the estimate (`usd_price.sources`) and returns a frozen copy: 1 to 8 of them, each
+/// {format, url}, the format one of USD_FORMATS, the url an https:// address without user name, password or
+/// fragment, written as a URL parser writes it, and no address twice. Throws with a sentence that quotes no value.
+export function checkUsdSources(sources) {
+  if (!Array.isArray(sources) || sources.length < 1 || sources.length > 8) throw new Error('usd_price.sources lists 1 to 8 sources, each {format, url}');
+  const seen = new Set();
+  return Object.freeze(sources.map((source, i) => {
+    if (!isRecord(source) || Object.keys(source).sort().join(',') !== 'format,url') throw new Error(`usd_price.sources ${i}: format and url, nothing else`);
+    if (typeof source.format !== 'string' || !Object.hasOwn(USD_FORMATS, source.format)) throw new Error(`usd_price.sources ${i}: format is one of ${Object.keys(USD_FORMATS).join(', ')}, the form of the exchange's answer`);
+    let url = null;
+    try { url = typeof source.url === 'string' && source.url.length <= 300 ? new URL(source.url) : null; } catch { url = null; }
+    if (!url || url.protocol !== 'https:' || url.username || url.password || source.url.includes('#') || url.href !== source.url) throw new Error(`usd_price.sources ${i}: url is an https:// address without user name, password or fragment, written as a browser writes it`);
+    if (seen.has(source.url)) throw new Error(`usd_price.sources ${i}: this address is listed twice`);
+    seen.add(source.url);
+    return Object.freeze({ format: source.format, url: source.url });
+  }));
+}
+/// Rejects when `promise` has not settled after `ms`, with a timer that keeps no process alive: a fetcher that
+/// ignores its signal cannot hold a reading up.
+function settleWithin(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('no answer in time'), { reason: 'timeout' })), ms);
+    timer.unref?.();
+    promise.then((value) => { clearTimeout(timer); resolve(value); }, (error) => { clearTimeout(timer); reject(error); });
+  });
+}
+/// Asks one exchange. Resolves with its price in cents, or rejects with the reason it counts as not answering
+/// (`reason`): no answer in time, a redirect or a failed connection (`no_answer`), a status other than 200, more than
+/// USD_MAX_BYTES, text that is not JSON, or no price in bounds where its form holds it.
+async function askUsdSource(source, { fetcher, timeoutMs, signal }) {
+  const fail = (reason) => Object.assign(new Error(`the answer is refused: ${reason}`), { reason });
+  let response;
+  try {
+    response = await fetcher(source.url, { method: 'GET', redirect: 'error', signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]), headers: { accept: 'application/json', 'user-agent': USD_USER_AGENT } });
+  } catch (error) { throw fail(error?.name === 'TimeoutError' ? 'timeout' : 'no_answer'); }
+  const reader = response.body?.getReader() ?? null;
+  const drop = () => { reader?.cancel().catch(() => {}); };
+  if (response.status !== 200 || response.redirected) { drop(); throw fail('status'); }
+  if (Number(response.headers.get('content-length') ?? 0) > USD_MAX_BYTES) { drop(); throw fail('too_long'); }
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = reader ? await reader.read() : { done: true };
+      if (done) break;
+      size += value.byteLength;
+      if (size > USD_MAX_BYTES) { drop(); throw fail('too_long'); }
+      chunks.push(value);
+    }
+  } catch (error) { throw error?.reason ? error : fail(error?.name === 'TimeoutError' ? 'timeout' : 'no_answer'); }
+  let body;
+  try { body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))); } catch { throw fail('not_json'); }
+  const cents = usdCents(USD_FORMATS[source.format](body));
+  if (cents === null) throw fail('no_price');
+  return cents;
+}
+/// The estimate as GET /v1/market/usd answers it. A reading asks every source at once and takes the median of those
+/// that answered. A reading starts when a request comes and the last one began `refreshMs` or more before (or the
+/// clock was set back): whoever asks, the exchanges are asked at most once a minute, and not at all while nobody
+/// asks. One reading runs at a time, and requests that come meanwhile share it.
+/// - A request is answered at once from the last reading that had an answer, when that is at most `maxAgeMs` old,
+///   also while a new reading runs. One that has no such answer waits for the reading under way, at most `waitMs`.
+/// - `stale` is true when the last reading had no answer at all and the one before it is served.
+/// - With nothing at most `maxAgeMs` old, the answer is 503 `usd_unavailable`.
+/// `fetcher` is fetch unless a test gives its own; `now` is the clock in milliseconds. No timer keeps a process alive.
+export function createUsdPrice({ sources = USD_SOURCES, fetcher = (url, init) => fetch(url, init), now = Date.now, log = () => {}, refreshMs = USD_REFRESH_MS, maxAgeMs = USD_MAX_AGE_MS, timeoutMs = USD_TIMEOUT_MS, waitMs = USD_WAIT_MS } = {}) {
+  const stopper = new AbortController();
+  // `held`: the last reading that had an answer. `failed`: whether the last reading had none. `began`: when the last
+  // reading began. `reading`: the one under way. `silent`: the sources that did not answer last time, for the log.
+  let held = null, failed = false, began = null, reading = null, silent = '';
+  async function refresh() {
+    const asked = await Promise.allSettled(sources.map((source) => settleWithin(askUsdSource(source, { fetcher, timeoutMs, signal: stopper.signal }), timeoutMs + 1000)));
+    const answered = asked.filter((result) => result.status === 'fulfilled').map((result) => result.value);
+    // The log says which sources did not answer and why, when that changes: a source that is down for a day costs one line.
+    const quiet = sources.flatMap((source, i) => (asked[i].status === 'rejected' ? [`${source.format}: ${asked[i].reason?.reason ?? 'no_answer'}`] : []));
+    if (quiet.join(', ') !== silent) {
+      silent = quiet.join(', ');
+      if (quiet.length) log('warn', 'the dollar estimate: sources did not answer', { answered: answered.length, of: sources.length, silent: quiet });
+      else log('info', 'the dollar estimate: every source answers again', { of: sources.length });
+    }
+    if (answered.length === 0) { failed = true; return; }
+    held = { cents: medianOf(answered), sources: answered.length, at: now() };
+    failed = false;
+  }
+  const usable = (at) => held !== null && at >= held.at && at - held.at <= maxAgeMs;
+  return {
+    async read() {
+      const at = now();
+      if (reading === null && (began === null || at < began || at - began >= refreshMs)) {
+        began = at;
+        reading = refresh().catch((error) => { failed = true; log('error', 'the dollar estimate: a reading failed', { error: plainText(error?.message, 160) }); }).finally(() => { reading = null; });
+      }
+      if (!usable(at) && reading !== null) {
+        let timer;
+        await Promise.race([reading, new Promise((resolve) => { timer = setTimeout(resolve, waitMs); timer.unref?.(); })]);
+        clearTimeout(timer);
+      }
+      const then = now();
+      if (!usable(then)) {
+        const retry = reading !== null ? 2 : Math.min(60, Math.max(1, Math.ceil((began + refreshMs - then) / 1000)));
+        throw new ApiError(503, 'usd_unavailable', 'No exchange gave a price in the last ten minutes, so there is no estimate in dollars now; ask again later', { retryAfter: retry });
+      }
+      return { usd_per_btc_cents: held.cents.toString(), sources: held.sources, of: sources.length, as_of: new Date(held.at).toISOString(), stale: failed, word: USD_WORD };
+    },
+    /// Resolves when no reading is under way (for tests).
+    settled: () => reading ?? Promise.resolve(),
+    /// Ends the reading under way, if any: its requests to the exchanges are cut.
+    stop() { stopper.abort(); },
+  };
+}
+
 // ------------------------------------------------------------------ the service
 const blockView = (row) => ({
   height: String(row.height), hash: row.hash.toUpperCase(), previous_hash: row.previous_hash.toUpperCase(), time: row.time, time_micros: String(row.time_micros),
@@ -537,14 +702,23 @@ const blockView = (row) => ({
 ///   service reads the accounts 0 to `maxAccounts` - 1 with proofs, eight at a time with a pause of `pauseMs`
 ///   between reads, and GET /v1/stats shows how many hold time and the `top` largest; only the accounts of `named`
 ///   (ids: the network's own) are shown with their names (holderFigures);
+/// - `usdPrice`: { enabled, sources } of the dollar estimate (GET /v1/market/usd, createUsdPrice). On unless
+///   `enabled` is false, from USD_SOURCES unless `sources` lists others (checkUsdSources);
 /// - for tests: `readState`, `webhookFetcher`, `webhookTiming` { retryMs, attemptDelayMs }, `now`, `log`, `pollMs`, `autoStart`, `requestTimeoutMs`
 ///   (15000: how long a request may take to arrive in full), `readMarketState` (the reader of a state at a given
-///   height, for the market's index) and `marketTiming` { batchesPerStep, auditMs, pauseMs } (its pace).
+///   height, for the market's index) and `marketTiming` { batchesPerStep, auditMs, pauseMs } (its pace), `usdFetcher`
+///   (what asks the exchanges instead of fetch) and `usdTiming` { refreshMs, maxAgeMs, timeoutMs, waitMs }.
 export async function createApiService({
   trust, rpc, verifier, dataFile, startHeight = 1, host = '127.0.0.1', port = 8930, hosts = [], corsOrigins = [], rateLimit = {}, trustedProxies = [],
   webhooks = [], webhookTiming = {}, maxLagSeconds = 120, maxStreams = 100, maxStreamsPerClient = 5, maxStreamSeconds = 900, reservedStreamClients = [], unfilteredStreamPercent = UNFILTERED_STREAM_PERCENT,
   maxProofReadsPerClient = PROOF_READS_PER_CLIENT, maxTouchStreams = 2000, maxTouchStreamsPerClient = 16, stateTimeoutMs = 15000, stateRefreshMs = 3600000, explorer = false, explorerJoin = null, census: censusOptions = null, readState, readMarketState, marketTiming = {}, webhookFetcher, now = Date.now, log = () => {}, pollMs = 500, autoStart = true, requestTimeoutMs = 15000,
+  usdPrice = {}, usdFetcher, usdTiming = {},
 }) {
+  // The dollar estimate: checked before anything is opened, as the settings below are.
+  const { enabled: usdEnabled = true, sources: usdSources = USD_SOURCES, ...usdRest } = usdPrice ?? {};
+  if (Object.keys(usdRest).length || typeof usdEnabled !== 'boolean') throw new Error('usdPrice is { enabled: true or false, sources }');
+  const usd = usdEnabled ? createUsdPrice({ sources: checkUsdSources(usdSources), now, log, ...(usdFetcher ? { fetcher: usdFetcher } : {}),
+    refreshMs: usdTiming.refreshMs, maxAgeMs: usdTiming.maxAgeMs, timeoutMs: usdTiming.timeoutMs, waitMs: usdTiming.waitMs }) : null;
   if (censusOptions !== null) {
     const { everyMs, maxAccounts, named = [], top = 20, pauseMs = 100, ...rest } = censusOptions;
     if (Object.keys(rest).length || !Number.isSafeInteger(everyMs) || everyMs < 1000 || !Number.isSafeInteger(maxAccounts) || maxAccounts < 1 || maxAccounts > 100000
@@ -1401,6 +1575,12 @@ export async function createApiService({
         has_more: rows.length > limit, next_to: items.length ? String(Number(items.at(-1).start_time_micros) - 1) : null, items,
         verify: { how: chain ? 'A candle of the chain is a row of the state: TimeSDK.marketCandle(state, number) on a state read with market_candles proves it.' : 'Computed by this index from its list of trades: nothing proves it. The chain keeps one candle an hour (interval=hour).' } }) };
     },
+    // What one bitcoin is worth in US dollars at public exchanges, for showing amounts (createUsdPrice). It reads neither
+    // the chain nor the index, so it answers on any network, also before the index of the market is ready.
+    'GET /v1/market/usd': async () => {
+      if (usd === null) throw new ApiError(404, 'usd_off', 'This service gives no estimate in dollars: its operator turned it off');
+      return { status: 200, body: await usd.read() };
+    },
   };
   // ---- the market: what its answers share
   const PROVE_ROWS = 'A list is this index\'s word. Before acting on a row (showing an address to pay, taking an order), read it with its proof: GET /v1/market/orders/{id}, GET /v1/market/fills/{id}, GET /v1/market/scripts/{script}, or the SDK (marketOrder, marketFill, marketScript on a verified state).';
@@ -1649,6 +1829,7 @@ export async function createApiService({
   server.requestTimeout = requestTimeoutMs; server.headersTimeout = Math.min(5000, requestTimeoutMs); server.keepAliveTimeout = 5000; server.maxRequestsPerSocket = 1000; server.maxConnections = 2048 + maxTouchStreams;
   const close = () => closing ??= (async () => {
     clearInterval(heartbeat); clearInterval(stateRefresh); clearTimeout(censusTimer);
+    usd?.stop();
     await indexer.stop();
     await market?.stop();
     await dispatcher.stop();
@@ -1684,7 +1865,7 @@ export async function createApiService({
   const address = server.address();
   return {
     url: `http://${address.family === 'IPv6' ? `[${address.address}]` : address.address}:${address.port}`,
-    indexer, store, market, webhooks: dispatcher, close, tendStreams: tend, takeCensus,
+    indexer, store, market, webhooks: dispatcher, close, tendStreams: tend, takeCensus, usdPrice: usd,
   };
 }
 
@@ -1719,5 +1900,7 @@ export const ROUTES = Object.freeze([
   { method: 'GET', path: '/v1/market/scripts/{script}', query: {}, cost: 5, proof: true },
   { method: 'GET', path: '/v1/market/trades', query: { limit: 'limit', cursor: 'cursor', order: 'order' }, cost: 1 },
   { method: 'GET', path: '/v1/market/candles', query: { interval: 'interval', from: 'micros', to: 'micros', limit: 'limit' }, cost: 1 },
+  // The estimate of a bitcoin in dollars reads neither the chain nor the index: it takes 1, like a list.
+  { method: 'GET', path: '/v1/market/usd', query: {}, cost: 1 },
   { method: 'GET', path: '/v1/accounts/{id}/market', query: { limit: 'limit', cursor: 'cursor' }, cost: 1 },
 ].map(Object.freeze));

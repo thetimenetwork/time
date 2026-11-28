@@ -651,7 +651,7 @@ if (only.has('busy')) for (const width of widths) {
 }
 // The market of seconds against bitcoin (market-ui.mjs), on the mock network with the setting (/__market?on=1): the
 // menu, the addresses, a purchase from the offer to the pay screen and a payment of a part, a sell order read back, the
-// purchase someone prepared for carol, and the traders' view. Each screen is looked at for sideways scrolling.
+// purchase someone prepared for carol, the traders' view, and the Swap. Each screen is looked at for sideways scrolling.
 if (only.has('market')) {
   const codec = await import('../../shared/bitcoin-address.mjs');
   const address = (byte) => codec.scriptToAddress('0014' + byte.repeat(20), 'testnet3');
@@ -760,6 +760,41 @@ if (only.has('market')) {
       expect(!(await wide(page)), 'the stop orders scroll sideways'); await shot(page, 'm16-stops', width, { full: true });
       await browser.ask(page, `(document.querySelector('#market-stop-list button.secondary').click(), true)`);
       return seen;
+    });
+    await step(`market ${width}: the Swap: a quote as one types, one review for two sellers, the payments, the steps to the end, and a sale (alice)`, async () => {
+      const page = await opened('single', width);
+      await market(page, '/__market?on=1'); await unlock(page, 'alice'); await toMarket(page);
+      // A small seller below the others (5 s at 240), placed before the Swap reads its list: 10 seconds then take two
+      // sellers, as one total. The swap takes all of it, so the book is as it was for the steps that come after.
+      await market(page, `/__market-sell?from=3&amount=5000000&price=240000000&byte=f${mark}`);
+      await browser.click(page, '#market-open-swap'); await shown(page, 'The wallet takes the best prices');
+      expect(!(await wide(page)), 'the empty swap scrolls sideways'); await shot(page, 'm17-swap', width);
+      await browser.fill(page, 'swap-get', '10');
+      await until(page, `document.querySelector('#swap-go').textContent === 'Buy 10 s'`, 'the quote of 10 seconds');
+      await browser.click(page, '#swap-more'); await until(page, `!document.querySelector('#swap-details').hidden`, 'the details');
+      const card = await browser.ask(page, `({ pay: document.querySelector('#swap-pay').value, sub: document.querySelector('#swap-pay-sub').textContent, rate: document.querySelector('#swap-rate-text').textContent, details: document.querySelector('#swap-details').innerText.replace(/\\s+/g, ' ') })`);
+      expect(card.pay === '0.0000245' && /\$/.test(card.sub) && /Bitcoin payments 2,/.test(card.details), JSON.stringify(card));
+      expect(!(await wide(page)), 'the swap with its details scrolls sideways'); await shot(page, 'm18-swap-quote', width, { full: true });
+      await browser.click(page, '#swap-go'); const review = await confirm(page, 'Swap: buy seconds with bitcoin'); await shot(page, 'm19-swap-review', width);
+      await sign(page); await until(page, `!!document.querySelector('#swap-pay-1-address')`, 'two payments to make', 90000);
+      expect(!(await wide(page)), 'the payments scroll sideways'); await shot(page, 'm20-swap-pay', width, { full: true });
+      await browser.click(page, '#swap-paid'); await until(page, `(document.querySelector('#swap-steps li.now')?.textContent ?? '').includes('Confirmations')`, 'the confirmations step');
+      // The prover's part: both payments proven.
+      const fills = await browser.ask(page, `JSON.parse(localStorage.getItem(Object.keys(localStorage).find(key => key.startsWith('timecurrency.market-swaps.v1:') && key.endsWith(':alice')))).swaps[0].fills`);
+      for (const [index, fill] of fills.entries()) { const amount = await browser.ask(page, `document.querySelector('#swap-pay-${index}-amount').firstChild.textContent`); await market(page, `/__market-pay?fill=${fill}&sats=${BigInt(amount.replace(' BTC', '').replace('.', ''))}`); }
+      await browser.click(page, '#swap-refresh'); await shown(page, 'The seconds are in your balance'); await shot(page, 'm21-swap-done', width);
+      // A sale: turned round, five seconds into the best buy order, to an address of the list.
+      await browser.click(page, '#swap-new'); await shown(page, 'The wallet takes the best prices');
+      await browser.click(page, '#swap-flip'); await until(page, `document.querySelector('#swap-box-pay').innerText.includes('seconds (TIME)')`, 'the swap turned round');
+      await browser.fill(page, 'swap-pay', '5'); await until(page, `/^(Sell 5 s|Add a Bitcoin address)/.test(document.querySelector('#swap-go').textContent)`, 'the quote of a sale');
+      if (await browser.ask(page, `document.querySelector('#swap-go').textContent.startsWith('Add')`)) {
+        await browser.click(page, '#swap-go'); await browser.fill(page, 'swap-address-input', mine[2]); await browser.click(page, '#swap-address-add');
+        await until(page, `document.querySelector('#swap-go').textContent === 'Sell 5 s'`, 'the sale after the address');
+      }
+      await shot(page, 'm22-swap-sell', width);
+      await browser.click(page, '#swap-go'); const selling = await confirm(page, 'Swap: sell seconds for bitcoin'); await sign(page);
+      await until(page, `!!document.querySelector('#swap-sale')`, 'the sale followed', 90000); await shot(page, 'm23-swap-sold', width, { full: true });
+      return { card, review: review.body.replace(/\s+/g, ' ').slice(0, 200), sale: selling.body.replace(/\s+/g, ' ').slice(0, 160) };
     });
   }
 }

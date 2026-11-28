@@ -124,5 +124,15 @@ export function createMarketApi({ fetch, timeout = ms => AbortSignal.timeout(ms)
     /// Whether the Bitcoin header chain is fresh, as far as the service can tell (true, false or null: it does not
     /// know). A new purchase needs a fresh chain; the chain itself decides, this is only so that the page can say why.
     async bitcoin() { const body = await get('/v1/market'); const chain = body.bitcoin ?? {}; return { fresh: chain.fresh === true ? true : chain.fresh === false ? false : null, halted: chain.halted === true, index: indexNote(body) }; },
+    /// What the service reads of the price of one bitcoin in US dollars from public exchanges (GET /v1/market/usd), in
+    /// whole cents. An estimate to show beside amounts: the Swap never pays or signs on it. Null when the service has
+    /// none, or answers in another form: the page then shows no dollars at all.
+    async usd() {
+      let body;
+      try { body = await get('/v1/market/usd'); } catch { return null; }
+      const cents = body?.usd_per_btc_cents;
+      if (typeof cents !== 'string' || !/^[1-9][0-9]{4,11}$/.test(cents)) return null;
+      return { centsPerBtc: cents, sources: Number.isSafeInteger(body.sources) ? body.sources : 0, stale: body.stale === true, asOf: typeof body.as_of === 'string' && /^[0-9TZ:.+-]{10,40}$/.test(body.as_of) ? body.as_of : null };
+    },
   };
 }

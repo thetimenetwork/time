@@ -136,6 +136,39 @@ export function createMarketUI(c) {
       return receipt;
     } finally { takePassword(); }
   }
+  /// Several actions after ONE review, signed one after the other: the Swap (market-swap-ui.mjs) makes one purchase or
+  /// sale per order it uses. The review shows the fees and what the actions use of the daily limit, all together; each
+  /// action is then judged again on its own when it is signed. The payment password of a protected account is read once,
+  /// used for each action, and emptied whatever happens. Signing stops at the first action that fails. Gives
+  /// `{ receipts, error }` (`error` null when every action was signed), or null when the review was cancelled.
+  /// `steps`: [{ kind, payload, label, charge }].
+  async function actSeveral({ steps, title, fields, confirm, acknowledge = '', what = 'This', total = null }) {
+    const check = c.capture();
+    try {
+      assert(steps.length >= 1, 'Nothing to sign.');
+      const fees = steps.map(step => BigInt(sdk.marketActionFee(sdk.KINDS[step.kind], step.payload, c.fee())));
+      const part = key => steps.reduce((sum, step) => sum + BigInt(step.charge?.[key] ?? '0'), 0n).toString();
+      const fee = fees.reduce((a, b) => a + b, 0n), cost = marketCharge({ fee: fee.toString(), locked: part('locked'), extra: part('extra'), back: part('back') });
+      if (c.secured()) assert((paymentField()?.value ?? '') !== '', MARKET_WORDS.password);
+      const state = await c.verifiedState(); check();
+      const said = c.secured() ? await c.limit(cost, what) : limitWords({ charge: cost, balance: me(state).balance, secured: false, seconds, what });
+      check(); assert(!said.refusal, said.refusal);
+      const lines = [...fields, ['Fee', `${seconds(fee)} seconds${steps.length > 1 ? `, for ${steps.length} actions` : ''}`], ...(total ? [['Total', total(fee)]] : []), ...(said.line ? [['Daily limit', said.line]] : []),
+        ...(c.secured() ? [['Signed by', steps.length > 1 ? `Your payment key, with your payment password, ${steps.length} times` : 'Your payment key, with your payment password']] : [])];
+      if (!await c.review(title, lines, confirm, acknowledge ? { acknowledge } : {})) { c.notice(MARKET_WORDS.nothingSigned); return null; }
+      check(); c.setBusy(true);
+      const password = takePassword(), receipts = [];
+      for (const [index, step] of steps.entries()) {
+        try { receipts.push(await c.sign(step.kind, step.payload, step.label, { password, charge: marketCharge({ fee: fees[index].toString(), ...step.charge }), what })); }
+        catch (error) {
+          if (error?.gateway === true) error.wallet = refusalWords(error.message);
+          return { receipts, error };
+        }
+        check();
+      }
+      return { receipts, error: null };
+    } finally { takePassword(); }
+  }
 
   // ---------------------------------------------------------------- A. my Bitcoin addresses
   const readBook = async (state = c.state()) => readAddressBook(c.storage.getItem(addressKey(net(), name())), bitcoin(state), codec);
@@ -575,12 +608,13 @@ export function createMarketUI(c) {
     try { prepared = (await c.api.account(me().id)).fills.filter(fill => fill.to === me().id && fill.payer !== me().id).length; } catch { prepared = 0; }
     if (prepared) root.append(el('p', { class: 'nudge', id: 'market-prepared-note' }, el('span', { text: `The market's list names ${prepared} purchase${prepared === 1 ? '' : 's'} that someone else prepared for you. ` }), link('Check before you pay', 'mine')));
     const list = el('div', { class: 'market-list' });
-    for (const [id, title, detail, target] of menuEntries()) list.append(listRow(title, detail, el('button', { type: 'button', class: 'secondary', id, text: 'Open', on: { click: () => { go(target).catch(() => {}); } } })));
+    for (const [id, title, detail, target] of menuEntries()) list.append(listRow(title, detail, el('button', { type: 'button', class: id === 'market-open-swap' ? '' : 'secondary', id, text: 'Open', on: { click: () => { go(target).catch(() => {}); } } })));
     root.append(list);
     return root;
   }
   function menuEntries() {
-    return [['market-open-buy', 'Buy seconds', 'Pay with bitcoin from your own Bitcoin wallet.', 'buy'], ['market-open-sell', 'Sell seconds', 'Get bitcoin to an address of your own Bitcoin wallet.', 'sell'],
+    return [...(swapView ? [['market-open-swap', 'Swap', 'The simple way: type an amount, and the wallet finds the best prices and does the rest.', 'swap']] : []),
+      ['market-open-buy', 'Buy seconds', 'Pay with bitcoin from your own Bitcoin wallet.', 'buy'], ['market-open-sell', 'Sell seconds', 'Get bitcoin to an address of your own Bitcoin wallet.', 'sell'],
       ['market-open-mine', 'My purchases and orders', 'What you still have to pay, what you offer, and what buyers owe you.', 'mine'], ['market-open-addresses', 'My Bitcoin addresses', 'Where buyers pay you. Needed before you sell.', 'addresses'],
       ...(c.trade ? [['market-open-trade', 'For traders', 'The order book, recorded trades, a chart, every order form, and stop orders kept by this wallet.', 'trade']] : [])];
   }
@@ -590,12 +624,14 @@ export function createMarketUI(c) {
   // ---------------------------------------------------------------- the traders' view (market-trade-ui.mjs)
   // It is drawn with the tools of this module: the same proven reads, the same review, the same signing.
   const noteFill = (id, row) => { if (row) c.storage.setItem(notesKey(net(), name()), withNote(c.storage.getItem(notesKey(net(), name())), id, { firstSats: row.sats, order: row.order })); };
-  const kit = { $, el, p, button, link, field, facts, warnings, listRow, addressNode, checkedAt, proven, me, rules, seconds, act, go, freeAddresses, freshnessWarning, indexWarningsOf, paymentBox, typed, freeScript, toAddress, needAddresses, noteFill, provenFree, readBack, name, net,
-    reserve: list => { reserved = list; }, viewName: () => view.name, home: text => { const node = $('home-market'); if (node) node.textContent = text; } };
+  const kit = { $, el, p, button, link, field, facts, warnings, listRow, addressNode, checkedAt, proven, me, rules, seconds, act, actSeveral, go, readBook, writeBook, codec: () => codec, bitcoin, readNote, freeAddresses, freshnessWarning, indexWarningsOf, paymentBox, typed, freeScript, toAddress, needAddresses, noteFill, provenFree, readBack, name, net,
+    reserve: list => { reserved = list; }, viewName: () => view.name, viewParams: () => ({ ...view }), home: text => { const node = $('home-market'); if (node) node.textContent = text; } };
   const trade = c.trade ? c.trade(kit, c) : null;
+  // The Swap (market-swap-ui.mjs): one card, the best prices, and the screen that follows what it made. Same tools.
+  const swapView = c.swap ? c.swap(kit, c) : null;
 
   // ---------------------------------------------------------------- drawing
-  const VIEWS = { menu: menuView, addresses: addressesView, buy: buyView, pay: payView, sell: sellView, mine: mineView, add: addView, ...(trade ? { trade: trade.view } : {}) };
+  const VIEWS = { menu: menuView, addresses: addressesView, buy: buyView, pay: payView, sell: sellView, mine: mineView, add: addView, ...(trade ? { trade: trade.view } : {}), ...(swapView ? { swap: swapView.view, swapped: swapView.track } : {}) };
   /// `moved`: the person went to this view (its title then takes the focus); a view that is only read again keeps the focus where it is.
   async function draw(moved = false) {
     const turn = ++drawn, root = $('market-view');
@@ -625,7 +661,9 @@ export function createMarketUI(c) {
     // The stop orders this wallet keeps are looked at while it is open and unlocked (market-trade-ui.mjs, watch).
     trade?.watch?.().catch(() => {});
     const now = Date.now();
-    if (view.name === 'pay' && now - lastPay > 20000 && c.idle?.() !== false) { lastPay = now; draw().catch(() => {}); }
+    if ((view.name === 'pay' || view.name === 'swapped') && now - lastPay > 20000 && c.idle?.() !== false) { lastPay = now; draw().catch(() => {}); }
+    // The Swap's card is priced again in place, never drawn anew: a person may be typing in it (market-swap-ui.mjs).
+    else if (view.name === 'swap' && now - lastPay > 20000 && c.idle?.() !== false) { lastPay = now; swapView?.refresh().catch(() => {}); }
     else if (now - lastHome > 60000) { lastHome = now; proven({ market_accounts: [account.id] }).then(state => showHome(sdk.marketAccount(state, account.id))).catch(() => {}); }
   }
   function reset() {

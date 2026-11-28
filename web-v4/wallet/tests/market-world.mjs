@@ -12,6 +12,7 @@ import { createMarketChain } from './mock-market-chain.mjs';
 import { createMarketApi } from '../market-api.mjs';
 import { createMarketUI } from '../market-ui.mjs';
 import { createTradeView } from '../market-trade-ui.mjs';
+import { createSwapView } from '../market-swap-ui.mjs';
 import { marketCharge, limitWords } from '../market.mjs';
 
 export const sdk = globalThis.TimeSDK;
@@ -94,7 +95,7 @@ export function world({ secured = false, limit = 600000000n, frozen = false, bal
       clock.height += 1; clock.now += 1000000n;
       signed.push({ kind, payload: action.payload, label, charge: options.charge }); return { verified: true, height: String(clock.height) };
     },
-    gatewayWords: error => `The gateway says: ${error.message}`, idle: () => true, trade: createTradeView, stopGapMs: 0, stopId: () => (++control.stops).toString(16).padStart(16, '0'),
+    gatewayWords: error => `The gateway says: ${error.message}`, idle: () => true, trade: createTradeView, swap: createSwapView, stopGapMs: 0, stopId: () => (++control.stops).toString(16).padStart(16, '0'),
     showPanel: name => { control.panel = name; }, copy: async text => { copied.push(text); } });
   ui.start();
   const view = () => statics.get('market-view');

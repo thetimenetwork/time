@@ -8,14 +8,14 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as installedVerifier from '../../client-v4/proof-verifier.mjs';
-import { createApiService, clientKey, checkExplorerJoin } from '../../client-v4/api.mjs';
+import { createApiService, clientKey, checkExplorerJoin, checkUsdSources, USD_SOURCES } from '../../client-v4/api.mjs';
 import { createRpc } from '../../client-v4/indexer.mjs';
 import { checkWebhookURL, webhookSecretProblem, WEBHOOK_SECRET_RULE } from '../../client-v4/security-watch-service.mjs';
 // The lock, the log format and the config reader are the watch's, unchanged: one instance per
 // data directory, JSON lines, and a config error that never quotes the file.
 import { claim, jsonLog, readConfig, LOCK_LOST_EXIT } from '../watch/start.mjs';
 
-const KEYS = ['rpc_url', 'trust', 'data_directory', 'start_height', 'host', 'port', 'hosts', 'cors_origins', 'rate_limit', 'trusted_proxies', 'webhooks', 'max_lag_seconds', 'rpc_timeout_seconds', 'max_streams', 'max_stream_seconds', 'reserved_stream_clients', 'serve_explorer', 'explorer_join', 'max_touch_streams', 'max_touch_streams_per_client', 'unfiltered_stream_percent', 'max_proof_reads_per_client', 'stats_census'];
+const KEYS = ['rpc_url', 'trust', 'data_directory', 'start_height', 'host', 'port', 'hosts', 'cors_origins', 'rate_limit', 'trusted_proxies', 'webhooks', 'max_lag_seconds', 'rpc_timeout_seconds', 'max_streams', 'max_stream_seconds', 'reserved_stream_clients', 'serve_explorer', 'explorer_join', 'max_touch_streams', 'max_touch_streams_per_client', 'unfiltered_stream_percent', 'max_proof_reads_per_client', 'stats_census', 'usd_price'];
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const canonicalId = (value) => typeof value === 'string' && /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) < 18446744073709551615n;
 
@@ -81,6 +81,14 @@ export function validateConfig(config) {
     if (!Array.isArray(named) || !named.every(canonicalId) || named.length > 10000) throw new Error('stats_census.named_accounts lists the numbers of the network\'s own accounts, decimal in quotes');
     census = { every_seconds: integer(c.every_seconds, 'stats_census.every_seconds', 300, 60, 86400), max_accounts: integer(c.max_accounts, 'stats_census.max_accounts', 2000, 1, 100000), named_accounts: [...new Set(named)], top: integer(c.top, 'stats_census.top', 20, 1, 100) };
   }
+  // The estimate of a bitcoin in dollars (GET /v1/market/usd): on, from the exchanges the code names, unless set otherwise.
+  let usd = null;
+  if (config.usd_price !== undefined) {
+    const u = config.usd_price;
+    if (!u || typeof u !== 'object' || Array.isArray(u) || Object.keys(u).some((k) => !['enabled', 'sources'].includes(k))) throw new Error('usd_price takes enabled and sources');
+    if (u.enabled !== undefined && typeof u.enabled !== 'boolean') throw new Error('usd_price.enabled is true or false');
+    usd = { enabled: u.enabled !== false, ...(u.sources === undefined ? {} : { sources: checkUsdSources(u.sources) }) };
+  }
   return {
     rpc_url: rpc.href, trust, data_directory: path.resolve(config.data_directory),
     start_height: integer(config.start_height, 'start_height', 1, 1, Number.MAX_SAFE_INTEGER),
@@ -102,10 +110,11 @@ export function validateConfig(config) {
     ...(config.max_touch_streams === undefined ? {} : { max_touch_streams: integer(config.max_touch_streams, 'max_touch_streams', 2000, 0, 100000) }),
     ...(config.max_touch_streams_per_client === undefined ? {} : { max_touch_streams_per_client: integer(config.max_touch_streams_per_client, 'max_touch_streams_per_client', 16, 1, 1000) }),
     ...(census ? { stats_census: census } : {}),
+    ...(usd ? { usd_price: usd } : {}),
   };
 }
 
-/// Starts the service. `inject` replaces parts for tests: rpc, readState, readMarketState, webhookFetcher, log, now, pollMs.
+/// Starts the service. `inject` replaces parts for tests: rpc, readState, readMarketState, webhookFetcher, usdFetcher, log, now, pollMs.
 export async function start(rawConfig, inject = {}) {
   const config = validateConfig(rawConfig), log = inject.log || jsonLog();
   await mkdir(config.data_directory, { recursive: true, mode: 0o700 });
@@ -137,6 +146,7 @@ export async function start(rawConfig, inject = {}) {
       ...(config.max_touch_streams === undefined ? {} : { maxTouchStreams: config.max_touch_streams }), ...(config.max_touch_streams_per_client === undefined ? {} : { maxTouchStreamsPerClient: config.max_touch_streams_per_client }),
       explorer: config.serve_explorer === true, explorerJoin: config.explorer_join ?? null, log,
       census: config.stats_census ? { everyMs: config.stats_census.every_seconds * 1000, maxAccounts: config.stats_census.max_accounts, named: config.stats_census.named_accounts, top: config.stats_census.top } : null,
+      ...(config.usd_price ? { usdPrice: config.usd_price } : {}), ...(inject.usdFetcher ? { usdFetcher: inject.usdFetcher } : {}),
       ...(inject.readState ? { readState: inject.readState } : {}), ...(inject.readMarketState ? { readMarketState: inject.readMarketState } : {}), ...(inject.webhookFetcher ? { webhookFetcher: inject.webhookFetcher } : {}),
       ...(inject.now ? { now: inject.now } : {}), ...(inject.pollMs ? { pollMs: inject.pollMs } : {}),
     });
@@ -147,6 +157,8 @@ export async function start(rawConfig, inject = {}) {
       nodes_report_upgrades: config.trust.nodes_report_upgrades === true,
       start_height: config.start_height, webhooks: config.webhooks.map((hook) => new URL(hook.url).origin), cors_origins: config.cors_origins.length, trusted_proxies: config.trusted_proxies.length, serve_explorer: config.serve_explorer === true, explorer_join: config.explorer_join !== undefined,
       stats_census: config.stats_census ? { every_seconds: config.stats_census.every_seconds, max_accounts: config.stats_census.max_accounts, named_accounts: config.stats_census.named_accounts.length } : null,
+      // Whether GET /v1/market/usd asks exchanges, and how many; not their addresses.
+      usd_price: config.usd_price?.enabled === false ? null : { sources: (config.usd_price?.sources ?? USD_SOURCES).length },
     });
     let closing;
     return { url: service.url, service, close: () => closing ??= (async () => { await service.close(); await release(); })() };

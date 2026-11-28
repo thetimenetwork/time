@@ -277,6 +277,14 @@ http.createServer(async (request, response) => {
     if (route === '/__market-pay') { market.pay(url.searchParams.get('fill'), url.searchParams.get('sats'), chain.now, chain.height); chain.height += 1; chain.now += 1000000n; return json(response, 200, { paid: true }); }
     if (route === '/__market-index') { const p = url.searchParams, lie = /^([0-9]+):([0-9]+)$/.exec(p.get('lie') || ''); Object.assign(market.index, { consistent: p.get('consistent') !== '0', tapeReconciled: p.get('tape') !== '0', lag: Number(p.get('lag') || 0), lie: lie ? { order: lie[1], with: { price: lie[2] } } : null }); return json(response, 200, { index: market.index }); }
     if (route === '/__market-bitcoin') { const p = url.searchParams; if (p.get('best')) market.learn(Number(p.get('best')), chain.now); market.bitcoin.halted = p.get('halted') === '1'; market.bitcoin.fresh = p.get('fresh') !== '0'; return json(response, 200, { bitcoin: market.bitcoin }); }
+    // /__market-sell?from=3&amount=MICROS&price=P&byte=XY: one more sell order of another account, to one address (the Swap's walk).
+    if (route === '/__market-sell') {
+      const p = url.searchParams, from = p.get('from') || '3', account = chain.accounts.find(a => a.id === from);
+      market.apply({ kind: 50, from, nonce: (BigInt(account.nonce) + 1n).toString(), publicKey: account.devices[0].public_key, payload: SDK.marketSellOrder({ amountMicros: p.get('amount'), price: p.get('price'), scripts: [WPKH(p.get('byte'))], confirmations: '3', payBlocks: '6', minSats: '1000', depositPpm: '50000', minDepositMicros: '0' }) }, chain.now, chain.height);
+      chain.height += 1; chain.now += 1000000n; return json(response, 200, { placed: true });
+    }
+    // The dollar estimate the market's service reads from public exchanges (client-v4/api.mjs): a fixed one here.
+    if (route === '/v1/market/usd' && chain.marketOn) return json(response, 200, { usd_per_btc_cents: '9712345', sources: 3, of: 3, as_of: new Date().toISOString(), stale: false, word: 'An estimate from public exchange prices. Nothing is paid or signed on them.' });
     if (route.startsWith('/v1/market') || /^\/v1\/accounts\/[0-9]+\/market$/.test(route)) {
       if (!chain.marketOn) return json(response, 404, { error: { code: 'no_market', message: 'This network has no market' } });
       const answer = market.api(route, Object.fromEntries(url.searchParams), chain.now, chain.height);

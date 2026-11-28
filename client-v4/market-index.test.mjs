@@ -757,10 +757,11 @@ test('the market routes: the book, the depth, single rows with their proof, an a
     // The health answer carries where the index of the market stands, for the operator's alarm.
     const health = (await (await fetch(`${lab.service.url}/v1/health`)).json()).market;
     assert.deepEqual([health.ready, health.consistent, health.tape_reconciled, health.as_of_height], [true, true, true, '7']);
-    // A list costs 1 from the rate-limit budget and a row with its proof 5, like their neighbours.
+    // A list costs 1 from the rate-limit budget and a row with its proof 5, like their neighbours. The estimate in
+    // dollars reads no proof and takes 1.
     const market_routes = ROUTES.filter((route) => route.path.includes('/market'));
     assert.deepEqual(market_routes.map((route) => [route.path, route.cost, route.proof === true]).sort(), [['/v1/accounts/{id}/market', 1, false], ['/v1/market', 5, true], ['/v1/market/candles', 1, false], ['/v1/market/depth', 1, false], ['/v1/market/fills/{fillid}', 5, true],
-      ['/v1/market/orders', 1, false], ['/v1/market/orders/{orderid}', 5, true], ['/v1/market/scripts/{script}', 5, true], ['/v1/market/trades', 1, false]]);
+      ['/v1/market/orders', 1, false], ['/v1/market/orders/{orderid}', 5, true], ['/v1/market/scripts/{script}', 5, true], ['/v1/market/trades', 1, false], ['/v1/market/usd', 1, false]]);
     assert.equal(lab.logs.filter((entry) => entry.level === 'error').length, 0, JSON.stringify(lab.logs));
   });
 });

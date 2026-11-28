@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Time network API",
-    "version": "1.5.0",
-    "description": "Look up blocks, actions and accounts of a Time network, detect deposits, submit signed actions and follow new blocks and payments.\n\nAmounts are decimal strings of microseconds. Heights, nonces and account numbers are decimal strings too.\n\nAnswers marked `\"source\": \"index\", \"proven\": false` come from this server's index: a convenience, not a proof. Each carries what is needed to verify it with the SDK and your own trust anchor. Account state is marked `\"source\": \"state_proof\"` and carries the proof this server checked.\n\nUnknown or repeated query parameters are refused with 400, so a misspelled filter never returns an unfiltered list. The address of a request is a plain path with an optional query: a fragment, another host, dot segments or backslashes are refused with 400.\n\nA page of another site may read the API only through CORS, from an origin the operator allows: a browser that loads an address under /v1/ for another site as an image, script, style sheet, object, frame or prefetch is refused with 403 `cross_site_refused`. Programs, and people who follow a link, are not affected. A request that carries a body ends its connection with its answer.\n\nAnswers that do not depend on the route (an unknown route, another method, a refused origin) are listed under `x-any-request`.\n\nOn a network whose genesis has the `market` setting, the routes under `/v1/market` and `/v1/accounts/{id}/market` serve the market of seconds against bitcoin: the book of open orders, the open fills, the trades and the candles. Validators are the only authority. The lists are this server's index of rows the state proved (`market_index.as_of_height` says of which height, `market_index.consistent` whether the rows held number what the proven summary counts); a single order, fill or receiving script comes with its proof, and a wallet reads the row that way before it shows an address to pay. Prices of trades and candles are records of proven payments at the prices of their fills. They are not what a second is worth: no rule of the chain reads them, and two accounts of one person can trade with each other at any price. On any other network these routes answer 404 `no_market`."
+    "version": "1.6.0",
+    "description": "Look up blocks, actions and accounts of a Time network, detect deposits, submit signed actions and follow new blocks and payments.\n\nAmounts are decimal strings of microseconds. Heights, nonces and account numbers are decimal strings too.\n\nAnswers marked `\"source\": \"index\", \"proven\": false` come from this server's index: a convenience, not a proof. Each carries what is needed to verify it with the SDK and your own trust anchor. Account state is marked `\"source\": \"state_proof\"` and carries the proof this server checked.\n\nUnknown or repeated query parameters are refused with 400, so a misspelled filter never returns an unfiltered list. The address of a request is a plain path with an optional query: a fragment, another host, dot segments or backslashes are refused with 400.\n\nA page of another site may read the API only through CORS, from an origin the operator allows: a browser that loads an address under /v1/ for another site as an image, script, style sheet, object, frame or prefetch is refused with 403 `cross_site_refused`. Programs, and people who follow a link, are not affected. A request that carries a body ends its connection with its answer.\n\nAnswers that do not depend on the route (an unknown route, another method, a refused origin) are listed under `x-any-request`.\n\nOn a network whose genesis has the `market` setting, the routes under `/v1/market` and `/v1/accounts/{id}/market` serve the market of seconds against bitcoin: the book of open orders, the open fills, the trades and the candles. Validators are the only authority. The lists are this server's index of rows the state proved (`market_index.as_of_height` says of which height, `market_index.consistent` whether the rows held number what the proven summary counts); a single order, fill or receiving script comes with its proof, and a wallet reads the row that way before it shows an address to pay. Prices of trades and candles are records of proven payments at the prices of their fills. They are not what a second is worth: no rule of the chain reads them, and two accounts of one person can trade with each other at any price. On any other network these routes answer 404 `no_market`, except `GET /v1/market/usd`: an estimate of one bitcoin in US dollars from public exchange prices, which reads nothing of the chain and answers on any network."
   },
   "servers": [
     {
@@ -2255,6 +2255,57 @@
           },
           "503": {
             "$ref": "#/components/responses/MarketNotReady"
+          }
+        }
+      }
+    },
+    "/v1/market/usd": {
+      "get": {
+        "operationId": "getMarketUsd",
+        "summary": "An estimate of one bitcoin in US dollars, from public exchange prices",
+        "description": "What one bitcoin is worth in US dollars at public exchanges (Coinbase, Kraken and Bitstamp, unless the operator lists others), for a page that shows a dollar figure beside an amount of bitcoin. This server asks the exchanges, so that the page asks only its own origin and no visitor's address reaches an exchange. It is an estimate: nothing proves it, no rule of the chain reads it, and nothing is paid or signed on it. A reading asks every source at once and takes the median of the prices that came back. A reading starts when a request comes and the last one began a minute or more before, so the exchanges are asked at most once a minute and not at all while nobody asks. Requests share the reading under way; one that has a price of the last ten minutes is answered with it at once, also while a new reading runs, and one that has none waits for the reading, at most six seconds. When the newest reading had no price from any source, the price of the reading before is served with `stale: true`, for up to ten minutes after that reading; after that the answer is 503 `usd_unavailable`. It reads neither the chain nor the index, so it answers on any network, also on one without the market and before the index of the market is ready. Costs 1.",
+        "responses": {
+          "200": {
+            "description": "The estimate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsdEstimate"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "description": "`usd_off`: the operator of this service turned the estimate off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "$ref": "#/components/responses/Error414"
+          },
+          "421": {
+            "$ref": "#/components/responses/Error421"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "description": "`usd_unavailable`: no reading of the last ten minutes had a price from any source; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -5189,6 +5240,48 @@
               "null"
             ],
             "description": "Only `state_row`: whether this index's list of trades gives the same candle. Null when the list does not begin with the chain's first trade"
+          }
+        }
+      },
+      "UsdEstimate": {
+        "type": "object",
+        "description": "An estimate of one bitcoin in US dollars from public exchange prices, read by this server. Not proven, and not read by any rule of the chain.",
+        "required": [
+          "usd_per_btc_cents",
+          "sources",
+          "of",
+          "as_of",
+          "stale",
+          "word"
+        ],
+        "properties": {
+          "usd_per_btc_cents": {
+            "type": "string",
+            "pattern": "^(?:[1-9][0-9]{5,9}|10000000000)$",
+            "description": "Whole US cents for one bitcoin, as a decimal string: the median of the prices the sources gave at the reading, each rounded half up at the cent; of an even number of prices, the lower of the two middle ones. From 100000 (1,000 dollars) to 10000000000 (100,000,000 dollars): a source whose price lies outside that counts as not answering"
+          },
+          "sources": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many sources gave a price at the reading"
+          },
+          "of": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many sources were asked"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the reading that gave this price ended (UTC, ISO 8601)"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True when the newest reading had no price from any source and the price of the reading before is served. A price is served for at most ten minutes after its reading"
+          },
+          "word": {
+            "type": "string",
+            "description": "What the answer is, in words: an estimate from public exchange prices, on which nothing is paid or signed"
           }
         }
       }

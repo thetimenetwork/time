@@ -25,5 +25,6 @@
   "reserved_stream_clients": [],
   "unfiltered_stream_percent": 20,
   "max_proof_reads_per_client": 2,
-  "serve_explorer": false
+  "serve_explorer": false,
+  "usd_price": { "enabled": true }
 }

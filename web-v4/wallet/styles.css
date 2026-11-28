@@ -475,6 +475,66 @@ details.trust > summary { font-weight: 500; color: var(--soft); }
 .market-trade select { margin-bottom: var(--s2); }
 .market-trade fieldset.kinds { margin: var(--s4) 0 0; }
 
+/* The Swap (market-swap-ui.mjs): one narrow column. Two boxes on the surface colour with the button that turns the swap
+   round between them; the amount large and tabular, typed straight into its box; what it is worth, in small, beneath;
+   one full-width pill whose words carry the state. The steps after a swap are a line of marks: filled when done, a ring
+   with a dot for now, dashed for what did not happen, each with its word for a screen reader. */
+.swap {
+  max-width: 30rem;
+  --swap-btc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.25'/%3E%3Cpath d='M9.5 7.5h3.5a2 2 0 0 1 0 4H9.5zm0 4h4a2.25 2.25 0 0 1 0 4.5h-4zm0-4v9M11 6v1.5m2-1.5v1.5M11 16v1.5m2-1.5v1.5'/%3E%3C/svg%3E");
+  --swap-time: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.25'/%3E%3Cpath d='M12 7v5l3.25 2'/%3E%3C/svg%3E");
+  --swap-turn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
+}
+.swap-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); margin: var(--s4) 0 var(--s3); }
+.swap-box { min-width: 0; padding: var(--s4); border-radius: var(--radius-sheet); background: var(--surface); border: 1px solid transparent; transition: border-color var(--fast) var(--ease); }
+.swap-box:focus-within { border-color: var(--edge); outline: 3px solid var(--link); outline-offset: 2px; }
+.swap-label { margin: 0 0 var(--s1); font-size: .875rem; font-weight: 600; color: var(--soft); }
+.swap-row { display: flex; align-items: center; gap: var(--s3); }
+.swap .swap-amount { flex: 1 1 0; width: 0; min-width: 0; min-height: 3rem; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.swap .swap-amount:focus-visible { outline: none; }
+.swap .swap-amount.long { font-size: 1.75rem; }
+.swap .swap-amount.longer { font-size: 1.375rem; }
+@media (max-width: 22.5rem) { .swap .swap-amount { font-size: 1.875rem; } .swap .swap-amount.long { font-size: 1.5rem; } .swap .swap-amount.longer { font-size: 1.125rem; } }
+.swap-asset { flex: none; display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.5rem; padding: .375rem .875rem .375rem .5rem; border: 1px solid var(--line); border-radius: var(--pill); background: var(--card); font-weight: 700; letter-spacing: .02em; }
+.swap-asset::before { content: ""; width: 1.5rem; height: 1.5rem; background: var(--ink); -webkit-mask: var(--asset) center / contain no-repeat; mask: var(--asset) center / contain no-repeat; }
+.swap-btc { --asset: var(--swap-btc); }
+.swap-time { --asset: var(--swap-time); }
+.swap-sub { margin: var(--s2) 0 0; min-height: 1.3125rem; font-size: .875rem; color: var(--soft); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.swap .swap-flip { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 4px solid var(--page); border-radius: .875rem; background: var(--surface); color: var(--ink); }
+.swap .swap-flip::before { content: ""; width: 1.25rem; height: 1.25rem; background: currentColor; -webkit-mask: var(--swap-turn) center / contain no-repeat; mask: var(--swap-turn) center / contain no-repeat; transition: transform var(--fast) var(--ease); }
+@media (hover: hover) { .swap .swap-flip:hover { opacity: 1; background: var(--track); } .swap .swap-flip:hover::before { transform: rotate(180deg); } }
+.swap-presets { margin: 0 0 var(--s3); }
+.swap-presets .chip { font-family: inherit; }
+.swap .swap-go { width: 100%; min-height: 3.5rem; font-size: 1.0625rem; }
+.swap #swap-why { margin: var(--s3) 0 0; }
+.swap #swap-why p { margin: 0; }
+.swap #swap-why p + p { margin-top: var(--s2); }
+.swap-rate { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--s3); margin: var(--s3) 0 0; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.swap-rate #swap-rate-flip { color: var(--ink); font-weight: 600; text-decoration: none; }
+.swap-details { margin-top: var(--s2); }
+.swap-addresses { margin: 0 0 var(--s3); padding: var(--s1) var(--s4) var(--s4); border: 1px solid var(--line); border-radius: var(--radius-sheet); }
+.swap-extra { margin: var(--s4) 0; }
+.swap-chart { margin-top: var(--s3); }
+.swap-chart-last { margin: 0 0 var(--s2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.swap-line { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+.swap-polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.swap-recent { margin: var(--s5) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
+.swap-recent .row button { min-height: 2.75rem; padding: .375rem var(--s4); font-size: .875rem; }
+.swap-lines { margin: var(--s2) 0; padding: var(--s3); border-radius: var(--radius-field); background: var(--surface); font-family: var(--mono); font-size: .8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.swap-steps { list-style: none; margin: var(--s4) 0; padding: 0; }
+.swap-step { position: relative; display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; color: var(--soft); }
+.swap-step-mark { flex: none; position: relative; width: 1.5rem; height: 1.5rem; border: 2px solid var(--edge); border-radius: 50%; background: var(--page); }
+.swap-step:not(:last-child)::after { content: ""; position: absolute; left: calc(.75rem - 1px); top: calc(50% + .75rem); width: 2px; height: calc(100% - 1.5rem); background: var(--line); }
+.swap-step.done { color: var(--ink); }
+.swap-step.done .swap-step-mark { border-color: var(--ink); background: var(--ink); }
+.swap-step.done .swap-step-mark::after { content: ""; position: absolute; inset: 2px; background: var(--page); -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+.swap-step.now { color: var(--ink); font-weight: 700; }
+.swap-step.now .swap-step-mark { border-color: var(--ink); }
+.swap-step.now .swap-step-mark::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--ink); }
+.swap-step.failed { color: var(--bad); }
+.swap-step.failed .swap-step-mark { border-color: var(--bad); border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .swap .swap-flip::before, .swap-box { transition: none; } }
+
 /* Signs. Each is a line drawing of 24 by 24, used as a mask over the text colour, so it follows the theme. */
 :root {
   --i-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5H9V20H5a1 1 0 0 1-1-1Z'/%3E%3C/svg%3E");

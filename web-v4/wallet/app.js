@@ -25,6 +25,7 @@ import { createMoveUI } from './move-ui.mjs';
 import { createMarketUI } from './market-ui.mjs';
 import { createMarketApi } from './market-api.mjs';
 import { createTradeView } from './market-trade-ui.mjs';
+import { createSwapView } from './market-swap-ui.mjs';
 import { resetSeen, elsewhere, oldEntries, resetWords, resetOpenWords, RESET_RELOAD, trustReader } from './reset.mjs';
 import { isBusyError, askWhenFree, BUSY_STATUS, BUSY_CONNECTING, BUSY_STARTING, BUSY_OPENING, BUSY_UNLOCK, BUSY_SIGNUP, BUSY_REGISTRATION, busyProtective } from './busy.mjs';
 import { payeeCheck, lookAlike, firstPaymentWords, alikeWords, ownAlikeWords, paidAlikeWords, NAME_ACKNOWLEDGE, paidNamesFrom, withPaidName, paidNameOf, resembles, tooCloseName, tooCloseWords } from './names.mjs';
@@ -1292,7 +1293,7 @@ const marketUI = createMarketUI({ sdk, codec: () => import('/web-v4/shared/bitco
   secured: () => securityUI.secured(latest?.state, ownAccount()), limit: (charge, what) => securityUI.marketLimit(charge, what), frozen: (row, now) => securityUI.frozenRow(row, now),
   sign: (kind, payload, label, options) => (securityUI.secured(latest?.state, ownAccount()) ? securityUI.marketAction(kind, payload, label, options) : sendSigned(kind, payload, label)),
   // A refusal the gateway passed on is shown after the market's own sentence, as the gateway's words (actions.mjs, failureNotice).
-  gatewayWords: failureNotice, idle: () => !busy && !running && !$('review-dialog').open, trade: createTradeView,
+  gatewayWords: failureNotice, idle: () => !busy && !running && !$('review-dialog').open, trade: createTradeView, swap: createSwapView,
   showPanel: name => showPanel(name), copy: text => navigator.clipboard.writeText(text) });
 marketUI.start();
 const recoveryUI = createRecoveryUI({rememberGuardianTarget:name=>{guardianTargetName=name;},paidNames:()=>paidNamesNow(),sdk, network: () => network, session: () => session, state: () => latest?.state, ownAccount, verifiedState, sendSigned, refresh, review, notice, run, setBusy, capture: () => fence.capture(), fee: () => seconds(networkFee()) + ' seconds' });

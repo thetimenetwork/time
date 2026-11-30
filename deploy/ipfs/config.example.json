@@ -1,0 +1,28 @@
+{
+  "rpc_url": "http://127.0.0.1:26657/",
+  "trust": {
+    "app_version": "4",
+    "network_id": "REPLACE_WITH_THE_NETWORK_ID_OF_THE_INDEPENDENTLY_VERIFIED_MANIFEST",
+    "chain_id": "time-devnet-v4-REPLACE",
+    "nodes_report_upgrades": true,
+    "checkpoint": "REPLACE: the rest of the trust manifest, exactly as the wallet installs it"
+  },
+  "data_directory": "/var/lib/time-ipfs",
+  "public_origin": "https://ipfs.example",
+  "origins": ["https://wallet.example"],
+  "hosts": [],
+  "host": "127.0.0.1",
+  "port": 8970,
+  "trusted_proxies": ["127.0.0.1"],
+  "rate_limit": { "per_second": 20, "burst": 200 },
+  "rpc_timeout_seconds": 10,
+  "store": {
+    "endpoint": "https://REPLACE_WITH_THE_ACCOUNT.r2.cloudflarestorage.com",
+    "bucket": "REPLACE_WITH_THE_BUCKET",
+    "region": "auto",
+    "prefix": "REPLACE-one-folder-per-network",
+    "access_key_id": "REPLACE_WITH_THE_ACCESS_KEY_ID",
+    "secret_key_file": "/etc/time-ipfs/store-secret"
+  },
+  "limits": { "file_bytes": 16777216, "account_bytes": 67108864, "account_files": 200, "total_bytes": 21474836480 }
+}

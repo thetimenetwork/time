@@ -75,6 +75,19 @@ A notification carries no information; the chain does. Three parts, none of whic
 
 The wallet works out what to say from one verified state of its account (`../web-v4/wallet/alerts.mjs`); its service worker (`sw.js`) shows only "Open your wallet to check your account.".
 
+## Content off the chain, under IPFS names
+
+The chain keeps a hash of what an account attaches to something it owns, never the content. `../docs/ipfs.md` says how such content is named, kept and checked. Its parts, none of which adds anything to the chain's rules:
+
+- `ipfs-cid.mjs`: IPFS content identifiers in the one form a Time network uses (version 1, base32, SHA-256, the codecs `raw` and `dag-pb`), and the way between a CID and the 32 bytes of content hash the chain holds (`contentHashOf`, `cidOfContentHash`).
+- `ipfs-unixfs.mjs`: a file as IPFS cuts it under the profile `unixfs-v1-2025` (one block up to 1 MiB, pieces of 1 MiB under one root beyond). `cidOfFile` gives a file's CID, `isFile` checks bytes against a CID, `readFile` puts a file together from blocks and believes none it did not check.
+- `ipfs-car.mjs`: content archives (CAR, version 1), with which a file moves to any IPFS node and keeps its CID.
+- `ipfs-media.mjs`: the kind of a file, read from its bytes.
+- `s3-store.mjs`: a bucket with the S3 interface (Cloudflare R2, Amazon S3, others), with requests signed here.
+- `ipfs-store.mjs` and `ipfs-service.mjs` (the process: `../deploy/ipfs/`): the service that keeps files in such a bucket, serves them as an IPFS gateway does, and takes them from accounts that signed in with the login proof above (`verifyLogin`).
+
+The first four import nothing and run in a browser as they are: a page computes a file's CID before it sends it, and checks every file it was handed, from whatever server.
+
 ## Three settings a network may have for account safety
 
 A network's genesis may carry `distinct_names`, `waits_survive_stops` and `protected_registration` (`../spec/settings.md`; the production profile requires all three). Each comes with every verified state, in the metadata row, and is read from there, never from a gateway: `TimeSDK.distinctNames(state)`, `TimeSDK.waitsSurviveStops(state)`, `TimeSDK.protectedRegistration(state)`. On a network without a setting nothing below changes, here or in code built on this SDK.

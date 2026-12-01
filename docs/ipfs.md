@@ -2,7 +2,7 @@
 
 A Time network keeps who owns what and a hash of what the owner attached to it. It does not keep the picture, the voice or the text: those live off the chain. This document says how they are named, where they are kept, who can check what, and what the arrangement does not give. The code is in `client-v4/ipfs-*.mjs` and `client-v4/s3-store.mjs`; the service an operator runs is [`deploy/ipfs`](../deploy/ipfs/README.md).
 
-**Status: the names, the store and the service are built and tested, and the service has run on a trial network with a store standing in for the bucket; no public network runs it yet, and no real bucket has been used. Nothing in the chain's rules changes.** The part of the chain that carries a content hash for something an account owns is specified in a draft of its own (named assets) and is not part of any network yet; until it is, a file is tied to an account by this service's own record, and by nothing on the chain.
+**Status: the names, the store and the service are built and tested, and since 1 December 2026 the service runs on the public test network, at `https://ipfs.testnet.thetimenetwork.org`, its files kept in a real bucket (Cloudflare R2). What ran there and what did not: the end of `deploy/ipfs/README.md`. No IPFS node has fetched from it, and nothing announces its files to the IPFS network. Nothing in the chain's rules changes.** The part of the chain that carries a content hash for something an account owns is specified in a draft of its own (named assets) and is not part of any network yet; until it is, a file is tied to an account by this service's own record, and by nothing on the chain.
 
 ## 1. The idea in four lines
 
@@ -145,4 +145,4 @@ In the order they would be worth building:
 6. **Refusing known bad content.** Reading the shared denylist of IPFS gateways, and its format of hashed entries.
 7. **Longer files and folders**: more than one level of links, directories.
 
-Also not done: the gateway conformance suite of IPFS has not been run against the service, and no IPFS node has fetched from it. On the trial network its address answered the probe of IPFS nodes over HTTP/2, which is as far as that was taken.
+Also not done: the gateway conformance suite of IPFS has not been run against the service, and no IPFS node has fetched from it. On the trial network and on the public test network its address answered the probe of IPFS nodes over HTTP/2, and gave a block and a content archive without a redirect, which is as far as that was taken.

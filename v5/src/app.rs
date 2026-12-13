@@ -2027,6 +2027,10 @@ impl App {
                     .map(|number| number.to_string());
                 let mut status = json!({"mode":"devnet","app_version":app_version,"engine":"v5","public_launch_allowed":false,"authenticated":false,"height":version.height().to_string(),"root":hex::encode(version.root()),"state_storage":"memory-merkle-with-snapshots","proofs":"compact-account-membership-and-absence","global_supply_audit":"separate-full-tree-and-semantic-audit","maintenance":{"pressure":false,"eligible_work_pending":false,"snapshot_height":engine.store().snapshot_height()?.map(|h|h.to_string()),"oldest_queryable_version":engine.store().oldest_retained()?.map(|h|h.to_string())}});
                 status["upgrade"] = self.status_upgrade(&engine, &version);
+                #[cfg(feature = "pqc-lab")]
+                if engine.meta().is_some_and(|meta| !meta.config.pqc_lab_v1.is_empty()) {
+                    status["pqc_lab_v1"] = true.into();
+                }
                 status
             }
             "/compact-proof" => {
@@ -2232,6 +2236,10 @@ fn view(
         add(version, &mut entries, recovery_key(*id))?;
         if selection.include_security {
             add(version, &mut entries, crate::security::key(*id))?;
+            #[cfg(feature = "pqc-lab")]
+            if !meta.config.pqc_lab_v1.is_empty() {
+                add(version, &mut entries, crate::pqc::key(*id))?;
+            }
         }
     }
     for id in guardians.difference(&ids) {

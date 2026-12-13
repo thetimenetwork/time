@@ -184,6 +184,8 @@ fn genesis(service_records: bool) -> Genesis {
         protected_accounts: Vec::new(),
         service_records,
         market: false,
+        #[cfg(feature = "pqc-lab")]
+        pqc_lab_v1: Vec::new(),
     }
 }
 fn timestamp(micros: i64) -> Option<Timestamp> {

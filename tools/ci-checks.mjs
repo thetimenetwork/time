@@ -62,6 +62,13 @@ export function checks() {
     run: [['cargo', 'test', '--locked', '--manifest-path', 'v5/Cargo.toml', '--features', 'rehearsal-v5']],
   });
   list.push({
+    name: 'rust-v5-pqc-lab', group: 'rust',
+    note: 'laboratory hybrid authorization, Node 26 interoperability and unchanged existing network roots',
+    env: { CARGO_TARGET_DIR: 'v5/target/pqc-lab' },
+    run: [['cargo', 'test', '--locked', '--manifest-path', 'v5/Cargo.toml', '--features', 'pqc-lab',
+      '--lib', '--bin', 'time-node-v5', '--test', 'protected_registration', '--test', 'safety_unchanged']],
+  });
+  list.push({
     name: 'rust-fuzz-harness', group: 'rust',
     note: 'every fuzz target run as an ordinary test, on its kept inputs and on generated ones (docs/fuzzing.md); skipped in a copy of the repository that does not hold the targets',
     // Not among CRATES: fuzz/ is not published (public-manifest.json says why), so the licence inventory, which

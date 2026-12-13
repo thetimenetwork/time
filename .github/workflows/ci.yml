@@ -36,9 +36,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One job per crate that has its own Cargo.lock, one for the engine's rehearsal build, and one that runs
+        # One job per crate, separate rehearsal and PQ laboratory builds, and one that runs
         # the fuzz targets as ordinary tests (skipped where the repository copy does not hold them).
-        check: [rust-v5, rust-v5-rehearsal, rust-fuzz-harness, rust-pos, rust-verifier-v4, rust-timecurrency-node, rust-history, rust-registration, rust-treasury, rust-bitcoin-bridge, rust-v4, rust-v2]
+        check: [rust-v5, rust-v5-rehearsal, rust-v5-pqc-lab, rust-fuzz-harness, rust-pos, rust-verifier-v4, rust-timecurrency-node, rust-history, rust-registration, rust-treasury, rust-bitcoin-bridge, rust-v4, rust-v2]
     steps:
       - uses: actions/checkout@v5
       # v5/tests/production_genesis.rs runs tools/genesis-v5.mjs.

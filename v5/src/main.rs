@@ -322,6 +322,10 @@ fn audit(options: &Options) -> Result<(), Box<dyn Error>> {
     if meta.config.protected_registration {
         report["protected_registration"] = true.into();
     }
+    #[cfg(feature = "pqc-lab")]
+    if !meta.config.pqc_lab_v1.is_empty() {
+        report["pqc_lab_v1"] = true.into();
+    }
     // A network that keeps service records says so: the recount has checked
     // them against each other, and against the rows of the staking rules,
     // the accounts, the block times and the rosters it holds. The report of
@@ -420,8 +424,9 @@ fn version_line() -> String {
         .iter()
         .map(|switch| format!(" switch={}@{}", switch.version, switch.block_height()))
         .collect();
+    let lab = if cfg!(feature = "pqc-lab") { " pqc-lab=1" } else { "" };
     format!(
-        "time-node-v5 {} protocol={}{rehearsal}{switches} devnet-only publicLaunchAllowed=false",
+        "time-node-v5 {} protocol={}{rehearsal}{switches}{lab} devnet-only publicLaunchAllowed=false",
         env!("CARGO_PKG_VERSION"),
         rules::FIRST_VERSION
     )
@@ -845,6 +850,8 @@ mod tests {
         // rehearsal build says so, and so matches neither.
         let line = version_line();
         let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(line.contains(" pqc-lab=1"), cfg!(feature = "pqc-lab"));
+        let line = line.replace(" pqc-lab=1", "");
         if rules::REHEARSAL {
             assert_eq!(line, format!("time-node-v5 {version} protocol=4 rehearsal=5 devnet-only publicLaunchAllowed=false"));
         } else {

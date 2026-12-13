@@ -17,6 +17,9 @@
 //! restart and state sync. `safety_unchanged.rs` holds the roots of a
 //! network without the setting, recorded before the rule was built.
 mod common;
+#[cfg(feature = "pqc-lab")]
+#[path = "protected_registration/pqc_lab.rs"]
+mod pqc_lab;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use common::*;
 use ed25519_dalek::Signer;

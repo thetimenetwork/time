@@ -9,6 +9,20 @@ Two marks are used:
 
 "Not yet run on real devices" means that it ran in tests and in Chrome with its virtual authenticator only: no phone, no Windows Hello or Touch ID, no Safari or Firefox.
 
+## 13 December 2026: post-quantum signatures on a new laboratory network
+
+**Rule change for new laboratory networks only.** A V5 node built with `pqc-lab` can start a fresh Laboratory chain that requires Ed25519, ML-DSA-87 and SLH-DSA-SHA2-256s together for account actions. The genesis must enable protected registration and commit to a pair of post-quantum keys for each initial account. The feature alone changes no existing network. The public test network, browser wallet and validator votes keep their existing signatures. See [the design and test instructions](docs/design/post-quantum.md).
+
+### Accounts and clients
+
+- **Stored format on those chains.** The node records the commitment to each account's pair in authenticated state. A sponsored registration commits to the pair before the name is revealed. Rotation requires the current pair, the account's root approvals and proof of both replacement keys. Losing the current pair can lock the account permanently. See `v5/src/pqc.rs` and `v5/src/security.rs`.
+- Node applications can require additional login signatures and independently pinned checkpoint witnesses. A login challenge that expires while verification is in progress is refused. See `client-v4/server-auth.mjs` and `client-v4/pqc-lab.mjs`.
+- These flows have run in tests only. A transaction carries 37,080 extra bytes. The experiment has no external audit and must stay off networks carrying real value. The new CI check exercises payments, registration, restart, key rotation and account proofs.
+
+### Dependency updates for all builds
+
+- Updated the Rust curve arithmetic and JSON dependencies, including curve25519-dalek 5.1.0 and serde_json 1.0.157. Rebuilt the wallet's WebAssembly verifier and checked that a second Linux build produced the same bytes. See `THIRD-PARTY-LICENSES.md` and `tools/build-verifier.mjs`.
+
 ## 1 December 2026: the content service runs on the public test network, with a real bucket
 
 The service of 30 November now runs on the public test network, at `https://ipfs.testnet.thetimenetwork.org`, and keeps its files in a bucket at Cloudflare R2. No code of the service changed: this publication brings what was found out by running it, written where it belongs (`docs/ipfs.md`, the end of `deploy/ipfs/README.md`). Nothing in the chain's rules changes. The chain of this network has no named assets, so a file is tied to an account there by the service's own record and by nothing on the chain.

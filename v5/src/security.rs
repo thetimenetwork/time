@@ -1059,6 +1059,8 @@ struct RootInput {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 enum Operation {
+    #[cfg(feature = "pqc-lab")]
+    PqcRotate { proof: String },
     Replace {
         keys: Vec<KeyInput>,
         policy: Policy,
@@ -1282,6 +1284,24 @@ pub fn apply(host: &mut impl ExtensionHost, action: &SignedAction, hold: bool) -
                 "insufficient funds for fee"
             );
             match operation {
+                #[cfg(feature = "pqc-lab")]
+                Operation::PqcRotate { proof } => {
+                    ensure!(!host.meta().config.pqc_lab_v1.is_empty(), "PQ rotation requires a PQ network");
+                    ensure!(votes.spend, "a spend key must take part");
+                    ensure!(!security.frozen(now),
+                        "cannot rotate PQ keys during a freeze or pending recovery");
+                    prove(host.meta())?;
+                    let key = crate::pqc::key(account.id);
+                    let current = host.get(&key)?.ok_or_else(|| anyhow!("missing PQ account pin"))?;
+                    let next = crate::pqc::replacement(
+                        &host.meta().network_id, account.id, version, &crate::pqc::decode(&current)?, &proof,
+                    )?;
+                    host.put(key, Some(crate::pqc::encode(&next)?))?;
+                    // Same transition as a device replacement, including
+                    // advancing the nonce with the authority epoch.
+                    let policy = security.policy.clone();
+                    return install(host, action, security, account.devices, policy, now, false);
+                }
                 Operation::Replace { keys, policy } => {
                     let shaped = shape(minimum, &account.devices, &keys, &policy, true)?;
                     if !votes.spend {

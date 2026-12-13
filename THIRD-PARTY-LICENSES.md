@@ -14,7 +14,7 @@ What this is:
 
 | Kind | Packages | By licence used |
 |---|---|---|
-| Rust crates | 163 | 131 × Apache-2.0; 13 × MIT; 11 × CC0-1.0; 5 × BSD-3-Clause; 1 × Apache-2.0 AND Unicode-3.0; 1 × MITNFA; 1 × to check |
+| Rust crates | 176 | 144 × Apache-2.0; 14 × MIT; 11 × CC0-1.0; 5 × BSD-3-Clause; 1 × Apache-2.0 AND Unicode-3.0; 1 × MITNFA |
 | Go modules | 128 | 70 × to check; 18 × BSD-3-Clause; 15 × Apache-2.0; 15 × MIT; 5 × BSD-2-Clause; 2 × ISC; 2 × outside the allowlist (MPL-2.0); 1 × Apache-2.0 AND MIT AND BSD-3-Clause |
 | Vendored JavaScript | 1 | 1 × MIT |
 
@@ -26,12 +26,6 @@ Licence outside the allowlist (the check fails on these):
 |---|---|---|---|---|
 | go | github.com/hashicorp/golang-lru/v2 | v2.0.7 | MPL-2.0 | not on the allowlist |
 | go | github.com/hashicorp/hcl | v1.0.0 | MPL-2.0 | not on the allowlist |
-
-Licence not determined:
-
-| Kind | Package | Version | Why |
-|---|---|---|---|
-| rust | redox_syscall | 0.5.18 | not in the registry given (a crate for another platform is not downloaded by a build) |
 
 70 Go modules are marked "to check" in the Go table below.
 
@@ -71,6 +65,7 @@ Accepted one by one, outside the allowlist:
 | cc | 1.11.1 | MIT OR Apache-2.0 | Apache-2.0 | v4, v5, treasury, bitcoin-bridge |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
 | cfg_aliases | 0.2.2 | MIT | MIT | v2, v4, v5, verifier-v4 |
+| cmov | 0.5.4 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
 | const-oid | 0.9.6 | Apache-2.0 OR MIT | Apache-2.0 | v4, v5, pos, verifier-v4 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, verifier-v4 |
@@ -80,10 +75,12 @@ Accepted one by one, outside the allowlist:
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, verifier-v4 |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
-| curve25519-dalek | 5.0.0 | BSD-3-Clause | BSD-3-Clause | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
+| ctutils | 0.4.9 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
+| curve25519-dalek | 5.1.0 | BSD-3-Clause | BSD-3-Clause | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
 | curve25519-dalek-derive | 0.1.1 | MIT/Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
 | curve25519-dalek-ng | 4.1.1 | BSD-3-Clause | BSD-3-Clause | v4, v5, pos, verifier-v4 |
 | der | 0.7.10 | Apache-2.0 OR MIT | Apache-2.0 | v4, v5, pos, verifier-v4 |
+| der | 0.8.3 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | deranged | 0.5.9 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | derive_more | 0.99.20 | MIT | MIT | verifier-v4 |
 | digest | 0.10.7 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, verifier-v4 |
@@ -115,6 +112,7 @@ Accepted one by one, outside the allowlist:
 | hex-conservative | 0.2.3 | CC0-1.0 | CC0-1.0 | v4, v5, treasury, bitcoin-bridge |
 | hex-conservative | 1.3.0 | CC0-1.0 | CC0-1.0 | v4, v5, treasury, bitcoin-bridge |
 | hex_lit | 0.1.1 | MITNFA | MITNFA | v4, v5, treasury, bitcoin-bridge |
+| hmac | 0.13.0 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | Apache-2.0 | v2, v4, v5, verifier-v4 |
 | itertools | 0.10.5 | MIT/Apache-2.0 | Apache-2.0 | v2, v4, v5, verifier-v4 |
@@ -122,11 +120,14 @@ Accepted one by one, outside the allowlist:
 | itoa | 1.0.18 | MIT OR Apache-2.0 | Apache-2.0 | (root) |
 | itoa | 1.0.19 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
 | jmt | 0.12.0 | Apache-2.0 | Apache-2.0 | v2, v4, v5, verifier-v4 |
+| keccak | 0.2.2 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | libc | 0.2.191 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, history |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | Apache-2.0 | v5, verifier-v4 |
 | memchr | 2.8.3 | Unlicense OR MIT | MIT | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
 | mirai-annotations | 1.12.0 | MIT | MIT | v2, v4, v5, verifier-v4 |
+| ml-dsa | 0.1.3 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
+| module-lattice | 0.2.7 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | num-derive | 0.3.3 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, verifier-v4 |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, verifier-v4 |
@@ -135,8 +136,9 @@ Accepted one by one, outside the allowlist:
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | Apache-2.0 | v5, verifier-v4 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | Apache-2.0 | v5, verifier-v4 |
 | paste | 1.0.15 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
-| pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT | Apache-2.0 | v4, v5, pos, verifier-v4 |
+| pkcs8 | 0.11.0 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, verifier-v4 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
@@ -144,11 +146,12 @@ Accepted one by one, outside the allowlist:
 | prost-derive | 0.13.5 | Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | quote | 1.0.47 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
 | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | Apache-2.0 | (root), v2, v4, v5, history |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | rand_core | 0.6.4 | MIT OR Apache-2.0 | Apache-2.0 | v4, v5, pos, verifier-v4 |
 | rayon | 1.12.0 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | rayon-core | 1.13.0 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | redb | 4.5.0 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5 |
-| redox_syscall | 0.5.18 | not determined: not in the registry given (a crate for another platform is not downloaded by a build) | to check | v5, verifier-v4 |
+| redox_syscall | 0.5.18 | MIT | MIT | v5, verifier-v4 |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, history |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 | Apache-2.0 | verifier-v4 |
@@ -156,20 +159,24 @@ Accepted one by one, outside the allowlist:
 | secp256k1 | 0.29.1 | CC0-1.0 | CC0-1.0 | v4, v5, treasury, bitcoin-bridge |
 | secp256k1-sys | 0.10.1 | CC0-1.0 | CC0-1.0 | v4, v5, treasury, bitcoin-bridge |
 | semver | 1.0.28 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
-| serde | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
+| serde | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
 | serde_bytes | 0.11.19 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, bitcoin-bridge, history, registration, verifier-v4 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | Apache-2.0 | v4, v5, pos, verifier-v4 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | Apache-2.0 | v2, v4, v5, pos, verifier-v4 |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Apache-2.0 | (root), v2, v4, v5, pos, treasury, history, registration, verifier-v4 |
 | sha2 | 0.9.9 | MIT OR Apache-2.0 | Apache-2.0 | v4, v5, pos, verifier-v4 |
+| shake | 0.1.0 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | Apache-2.0 | v4, v5, treasury, bitcoin-bridge |
 | signature | 2.2.0 | Apache-2.0 OR MIT | Apache-2.0 | v4, v5, pos, verifier-v4 |
 | signature | 3.0.0 | Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
+| slh-dsa | 0.2.0 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
 | smallvec | 1.16.5 | MIT OR Apache-2.0 | Apache-2.0 | v5, verifier-v4 |
 | spki | 0.7.3 | Apache-2.0 OR MIT | Apache-2.0 | v4, v5, pos, verifier-v4 |
+| spki | 0.8.1 | Apache-2.0 OR MIT | Apache-2.0 | v5 |
+| sponge-cursor | 0.1.0 | MIT OR Apache-2.0 | Apache-2.0 | v5 |
 | subtle | 2.6.1 | BSD-3-Clause | BSD-3-Clause | (root), v2, v4, v5, pos, treasury, registration, verifier-v4 |
 | subtle-encoding | 0.5.1 | Apache-2.0 OR MIT | Apache-2.0 | (root), v2, v4, v5, pos, verifier-v4 |
 | subtle-ng | 2.5.0 | BSD-3-Clause | BSD-3-Clause | v4, v5, pos, verifier-v4 |

@@ -10,6 +10,8 @@ pub mod market;
 pub mod merkle;
 pub mod names;
 pub mod pos_adapter;
+#[cfg(feature = "pqc-lab")]
+pub mod pqc;
 pub mod proof;
 pub mod registration_adapter;
 pub mod rules;

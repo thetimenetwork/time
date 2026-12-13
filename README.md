@@ -17,6 +17,8 @@ Read this before anything else.
 - **There has been no external audit.** The code has had internal reviews; their findings, fixed and open, are in [AUDIT-2026-11.md](AUDIT-2026-11.md). That document is the project's own review, not an audit by an outside party.
 - **Nothing here holds real value, and nothing built from it should.** What must be done before any launch with real value is listed at the end of the same document.
 
+The [post-quantum laboratory](docs/design/post-quantum.md) tests three required signatures on a new development network, with optional login and checkpoint checks for Node clients. Existing networks, the browser wallet and CometBFT voting still use classical cryptography. The experiment has no external audit.
+
 Some parts have run only in the project's own rehearsals, never with real operators: the deployment kit and its remote signers have run on laboratory networks that a test harness started and operated, and no genesis ceremony has been held with real operators. The wallet has run against live networks in one browser only (Chrome, headless), and some of its account-security screens have not run in any browser: a second browser, a recovery carried to its end (the browser check takes one up to its review), replacing keys and unfreezing. The repository says so where it matters; please keep it that way.
 
 ## What is in the repository

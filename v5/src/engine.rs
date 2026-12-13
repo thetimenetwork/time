@@ -631,7 +631,12 @@ impl CheckState {
     /// block may take as few as one. (Whoever must cancel several waiting
     /// items at once freezes instead, which drops them all.)
     fn admit_protective(&mut self, raw: &[u8], signature: SigStatus) -> Result<()> {
-        let action = crate::wire::decode(raw)?;
+        // Only the slot lookup reads the inner header. Both applications
+        // below must receive the complete transaction.
+        let inner = raw;
+        #[cfg(feature = "pqc-lab")]
+        let inner = crate::pqc::Envelope::parse(raw).map_or(inner, |p| p.inner);
+        let action = crate::wire::decode(inner)?;
         let slot = (action.from, action.public_key.clone(), action.kind);
         ensure!(
             !self.protective.contains(&slot),
@@ -1260,6 +1265,10 @@ impl Engine {
         );
         let distinct_names = overlay.meta.config.distinct_names;
         let config = overlay.meta.config.clone();
+        #[cfg(feature = "pqc-lab")]
+        for entry in &config.pqc_lab_v1 {
+            overlay.updates.insert(crate::pqc::key(entry.id), Some(serde_json::to_vec(&entry.pin)?));
+        }
         for mut account in state.accounts {
             // An account that starts protected (`protected_accounts`): its
             // keys in their roles take the place of the one key the
@@ -1771,6 +1780,15 @@ impl Engine {
             let row: Account = canonical_decode(value)?;
             ensure!(key == account_key(row.id), "account key/ID mismatch");
             validate_account(&row, meta)?;
+            #[cfg(feature = "pqc-lab")]
+            if !meta.config.pqc_lab_v1.is_empty() {
+                let pin = snapshot.get(&crate::pqc::key(row.id))?
+                    .ok_or_else(|| anyhow!("missing PQ account pin"))?;
+                let pin = crate::pqc::decode(&pin)?;
+                if row.auth_epoch == 0 && let Ok(i) = meta.config.pqc_lab_v1.binary_search_by_key(&row.id, |p| p.id) {
+                    ensure!(hex::encode(pin) == meta.config.pqc_lab_v1[i].pin, "changed PQ genesis pin");
+                }
+            }
             ensure!(
                 snapshot.get(&name_key(&row.name))? == Some(index_bytes(row.id)?),
                 "name index mismatch"
@@ -2135,9 +2153,14 @@ impl Engine {
                 && (times == 0 || previous_time == meta.time_micros),
             "incomplete block history"
         );
+        #[cfg(feature = "pqc-lab")]
+        let pq_leaves = if meta.config.pqc_lab_v1.is_empty() { 0 } else { meta.account_count };
+        #[cfg(not(feature = "pqc-lab"))]
+        let pq_leaves = 0;
         let expected_leaves = meta
             .account_count
             .checked_mul(3)
+            .and_then(|v| v.checked_add(pq_leaves))
             .and_then(|v| v.checked_add(2))
             .and_then(|v| v.checked_add(skeleton_rows))
             .and_then(|v| v.checked_add(recovery_rows))
@@ -2449,6 +2472,16 @@ impl ExtensionHost for ActionStage<'_> {
         }
     }
     fn put(&mut self, key: Vec<u8>, value: Option<Vec<u8>>) -> Result<()> {
+        #[cfg(feature = "pqc-lab")]
+        if key.starts_with(b"pqc/v1/") {
+            ensure!(
+                self.security_rows && !self.meta.config.pqc_lab_v1.is_empty()
+                    && key.len() == 15 && value.as_ref().is_some_and(|v| crate::pqc::decode(v).is_ok()),
+                "only a PQ root operation can replace a pin"
+            );
+            self.updates.insert(key, value);
+            return Ok(());
+        }
         ensure!(
             [
                 b"pos/".as_slice(),
@@ -2984,6 +3017,29 @@ impl Overlay {
         if kind == upgrade::SWITCH {
             anyhow::bail!("action kind 81 is reserved for a rule switch and is not accepted by this release");
         }
+        // Every account action, including legacy, recovery, protective and
+        // validator-owner actions, passes this gate before any dispatch.
+        // Kind 40 is a strictly anonymous Bitcoin header relay.
+        #[cfg(feature = "pqc-lab")]
+        let (raw, signature, registration_pin) = if !self.meta.config.pqc_lab_v1.is_empty() && kind != 40 {
+            ensure!(kind != 2, "PQ networks require protected registration");
+            let envelope = crate::pqc::Envelope::parse(raw)
+                .ok_or_else(|| anyhow!("mandatory PQ envelope missing or malformed"))?;
+            let pin = envelope.proof.pin();
+            if kind != crate::security::REGISTER {
+                ensure!(
+                    self.get(&crate::pqc::key(envelope.sender()))? == Some(crate::pqc::encode(&pin)?),
+                    "PQ keys do not match the account"
+                );
+            }
+            ensure!(
+                signature == SigStatus::Valid || (signature == SigStatus::Unknown && envelope.valid()),
+                "invalid hybrid signature"
+            );
+            (envelope.inner, SigStatus::Valid, Some(pin))
+        } else {
+            (raw, signature, None)
+        };
         // A network that pays all new time to validators has no bitcoin
         // auction, and nothing that serves one is accepted.
         ensure!(
@@ -3016,7 +3072,11 @@ impl Overlay {
         // A registration that creates its account with a set of keys: an
         // action without an account, like the reveal it stands for.
         if kind == crate::security::REGISTER {
-            return self.apply_protected_registration(raw, signature);
+            return self.apply_protected_registration(
+                raw, signature,
+                #[cfg(feature = "pqc-lab")]
+                registration_pin,
+            );
         }
         if crate::security::is_kind(kind) {
             let action = crate::wire::decode(raw)?;
@@ -3714,7 +3774,10 @@ impl Overlay {
     /// (`crate::security::first_set`). Nothing is published unless every
     /// rule passes, and a refusal leaves what any refused reveal leaves: the
     /// commitment stays until it expires.
-    fn apply_protected_registration(&mut self, raw: &[u8], signature: SigStatus) -> Result<()> {
+    fn apply_protected_registration(
+        &mut self, raw: &[u8], signature: SigStatus,
+        #[cfg(feature = "pqc-lab")] registration_pin: Option<[u8; 64]>,
+    ) -> Result<()> {
         ensure!(
             self.meta.config.protected_registration,
             "this network does not register accounts with a set of keys: register the account, then adopt the security rules"
@@ -3761,15 +3824,16 @@ impl Overlay {
             self.meta.height > commit.height,
             "name reveal requires a later committed height"
         );
+        let expected = crate::security::registration_commitment(
+            &self.meta.network_id, &action.public_key, &name, &salt, &setup,
+        )?;
+        #[cfg(feature = "pqc-lab")]
+        let expected = match registration_pin {
+            Some(pin) => crate::pqc::registration_commitment(&hex32(&expected)?, &pin),
+            None => expected,
+        };
         ensure!(
-            commit.commitment
-                == crate::security::registration_commitment(
-                    &self.meta.network_id,
-                    &action.public_key,
-                    &name,
-                    &salt,
-                    &setup,
-                )?,
+            commit.commitment == expected,
             "the registration does not match its paid commitment: the name, the salt and the set of keys must be the ones committed to"
         );
         // The set of keys, by the rules of `secure`. The account's first
@@ -3815,11 +3879,17 @@ impl Overlay {
         // little: each key of the set accepted its role for this
         // registration key.
         first.accepted(&self.meta.network_id, &action.public_key)?;
+        #[cfg(feature = "pqc-lab")]
+        let pin_row = registration_pin.as_ref().map(crate::pqc::encode).transpose()?;
         // Publish. The commitment is used up in the same action.
         {
             let mut stage = ActionStage::new(self);
             crate::registration_adapter::consume_commit(&mut stage, &action.public_key, &entry_id)?;
             stage.commit();
+        }
+        #[cfg(feature = "pqc-lab")]
+        if let Some(value) = pin_row {
+            self.updates.insert(crate::pqc::key(id), Some(value));
         }
         self.meta.account_count = next_meta.account_count;
         self.meta.next_account_id = next_meta.next_account_id;

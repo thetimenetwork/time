@@ -212,6 +212,12 @@ pub struct Genesis {
     /// be written.
     #[serde(default, skip_serializing_if = "is_false", deserialize_with = "set_market")]
     pub market: bool,
+    /// One independent post-quantum key commitment for every genesis account,
+    /// ordered by account id. Absent on all existing networks. A non-lab
+    /// binary rejects the field through deny_unknown_fields.
+    #[cfg(feature = "pqc-lab")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::pqc::read_pins")]
+    pub pqc_lab_v1: Vec<crate::pqc::AccountPin>,
 }
 /// A genesis account that starts with a set of keys and a policy
 /// (`Genesis::protected_accounts`).
@@ -436,6 +442,8 @@ impl Genesis {
         (u128::from(fees) * u128::from(self.fees_to_validators_ppm) / u128::from(FEE_PARTS)) as u64
     }
     pub fn validate(&self) -> Result<()> {
+        #[cfg(feature = "pqc-lab")]
+        crate::pqc::validate_genesis(self)?;
         ensure!(
             self.fees_to_validators_ppm <= FEE_PARTS,
             "validators cannot be paid more than the whole fee"

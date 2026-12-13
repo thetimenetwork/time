@@ -7,8 +7,8 @@ description = "Deterministic paid sponsored registration and bounded expiry queu
 
 [dependencies]
 anyhow = "=1.0.104"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 hex = "=0.4.3"
 sha2 = "=0.11.1"
 ed25519-dalek = "=3.0.0"

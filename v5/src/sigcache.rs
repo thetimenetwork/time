@@ -34,6 +34,16 @@ pub fn tx_hash(raw: &[u8]) -> [u8; 32] {
 pub const MAX_TX_BYTES: usize = wire::HEADER + wire::MAX_PAYLOAD + 64;
 
 pub fn signature_valid(raw: &[u8]) -> bool {
+    // The cache key covers the entire envelope, including both PQ
+    // signatures. The account pin is checked afresh during execution.
+    #[cfg(feature = "pqc-lab")]
+    if let Some(envelope) = crate::pqc::Envelope::parse(raw) {
+        return envelope.valid();
+    }
+    ed25519_valid(raw)
+}
+
+pub(crate) fn ed25519_valid(raw: &[u8]) -> bool {
     if raw.len() > MAX_TX_BYTES || raw.len() < wire::HEADER + 64 || !raw.starts_with(wire::DOMAIN) {
         return false;
     }

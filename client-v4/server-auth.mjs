@@ -41,6 +41,25 @@ async function authority(verifiedState, networkId, accountId, publicKey) {
   if (!Array.isArray(full.state.security)) fail('Account security state unavailable');
   return { ...full, rules: full.account ? securityOf(full.state, accountId) : null };
 }
+
+// Only omitting pqLoginPin selects the original login service. A configured
+// service requires a locally provisioned pin on every account. Switching
+// modes requires a new service, with fresh challenges and an empty session map.
+function loginPolicy(options) {
+  if (!('pqLoginPin' in options)) return null;
+  const { pqLoginPin, origin, networkId } = options;
+  if (typeof pqLoginPin !== 'function') fail('Invalid PQ login policy');
+  return ({ accountId, publicKey, authEpoch }) => {
+    try {
+      const pin = pqLoginPin({ origin, networkId, accountId, publicKey, authEpoch });
+      return typeof pin === 'string' && /^[0-9a-f]{128}$/.test(pin) ? pin : null;
+    } catch {
+      // An unavailable pin denies a new login and revokes an open session.
+      return null;
+    }
+  };
+}
+
 /// The check of a signed login against the challenge it answers, apart from where that challenge is kept. The
 /// message is exactly the challenge's, for `origin` and `networkId`, and not expired at `now()`; the key is a key of
 /// the account in a VERIFIED state (`verifiedState`), at the account's authority epoch; the login rule of the wallet
@@ -48,7 +67,11 @@ async function authority(verifiedState, networkId, accountId, publicKey) {
 /// guardian recovery freezes the account; and the signature is that key's over TimeSDK.loginBytes(message).
 /// Returns { account, state, message }; throws with a sentence on anything else. The website login below and the
 /// alert service (alert-push.mjs), which asks the same proof of whoever subscribes a browser to an account, use it.
-export async function verifyLogin({ verifiedState, networkId, origin, challenge, proof, now = Date.now }) {
+export async function verifyLogin(options) {
+  const { account, state, message } = await checkLogin(options, loginPolicy(options));
+  return { account, state, message };
+}
+async function checkLogin({ verifiedState, networkId, origin, challenge, proof, now = Date.now }, lookupPin) {
   const message = proof?.message;
   if (!message || Object.keys(message).join(',') !== 'purpose,origin,networkId,accountId,authEpoch,publicKey,nonce,issuedAt,expiresAt') fail('Noncanonical login message');
   for (const field of ['purpose', 'origin', 'networkId', 'nonce', 'issuedAt', 'expiresAt']) if (message[field] !== challenge[field]) fail('Login challenge binding mismatch');
@@ -60,10 +83,22 @@ export async function verifyLogin({ verifiedState, networkId, origin, challenge,
   if (refusal) fail(refusal);
   if (frozen(state, message.accountId)) fail('Account login is frozen by a guardian recovery quorum');
   const publicKey = createPublicKey({ key: Buffer.concat([keyPrefix, Buffer.from(message.publicKey, 'hex')]), format: 'der', type: 'spki' });
-  if (!verify(null, sdk.loginBytes(message), publicKey, Buffer.from(proof.signature, 'hex'))) fail('Invalid login signature');
-  return { account, state, message };
+  const bytes = sdk.loginBytes(message);
+  if (!verify(null, bytes, publicKey, Buffer.from(proof.signature, 'hex'))) fail('Invalid login signature');
+  let pin = null;
+  if (lookupPin) {
+    const { verifyPqLogin } = await import('./pqc-lab.mjs');
+    pin = lookupPin(message);
+    if (!pin) fail('No trusted PQ login pin');
+    if (verifyPqLogin(bytes, proof.pq, pin) !== true) fail('Invalid PQ login proof');
+  }
+  // Authority reads and signature validation can outlast the challenge.
+  if (message.expiresAt <= now()) fail('Login challenge expired during verification');
+  return { account, state, message, pin };
 }
-export function createLoginService({ origin, networkId, verifiedState, now = Date.now, ttlMs = 180000, sessionMs = 3600000, generateNonce = token }) {
+export function createLoginService(options) {
+  const { origin, networkId, verifiedState, now = Date.now, ttlMs = 180000, sessionMs = 3600000, generateNonce = token } = options;
+  const lookupPin = loginPolicy(options);
   if (new URL(origin).origin !== origin || !/^[0-9a-f]{64}$/.test(networkId) || typeof verifiedState !== 'function') fail('Invalid login service configuration');
   // A challenge is kept by nobody here: it travels in the prelogin cookie, its nonce and times with a MAC under a key
   // made at start (a restart only makes the sign-ins under way start again). Handing one out costs no memory, so no
@@ -73,7 +108,7 @@ export function createLoginService({ origin, networkId, verifiedState, now = Dat
   // expires; so what is remembered is bounded by the sign-ins under way and those of the last three minutes.
   const key = randomBytes(32), checking = new Set(), used = new Map(), sessions = new Map();
   const mac = (nonce, issuedAt, expiresAt) => createHmac('sha256', key).update(`time-prelogin-v1|${origin}|${networkId}|${nonce}|${issuedAt}|${expiresAt}`).digest('hex');
-  function prune() { const time = now(); for (const [nonce, expiresAt] of used) if (expiresAt <= time) used.delete(nonce); for (const [id, value] of sessions) if (value.expiresAt <= time) sessions.delete(id); }
+  function prune() { const time = now(); for (const [nonce, expiresAt] of used) if (expiresAt <= time) used.delete(nonce); for (const [id, { session }] of sessions) if (session.expiresAt <= time) sessions.delete(id); }
   function issue() {
     const nonce = generateNonce(), issuedAt = now(), expiresAt = issuedAt + ttlMs;
     if (typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) fail('Invalid login nonce');
@@ -94,22 +129,32 @@ export function createLoginService({ origin, networkId, verifiedState, now = Dat
     // once a sign-in succeeded with it, it is never taken again. A proof that was refused is refused again.
     checking.add(challenge.nonce);
     try {
-      const { account, message } = await verifyLogin({ verifiedState, networkId, origin, challenge, proof, now });
+      const { account, message, pin } = await checkLogin({ verifiedState, networkId, origin, challenge, proof, now }, lookupPin);
       used.set(challenge.nonce, challenge.expiresAt);
       const id = token(); const session = { accountId: String(account.id), publicKey: message.publicKey, authEpoch: String(account.auth_epoch), name: account.name, csrf: token(), expiresAt: now() + sessionMs };
-      sessions.set(id, session); return { cookie: id, session };
+      sessions.set(id, { session, pin }); return { cookie: id, session };
     } finally { checking.delete(challenge.nonce); }
   }
   // The session of a cookie as it is kept, without reading the chain: for signing out, which must work when the chain
   // cannot be read.
-  function session(cookie) { prune(); return sessions.get(cookie) ?? null; }
+  function session(cookie) {
+    prune();
+    const entry = sessions.get(cookie);
+    if (!entry) return null;
+    if (lookupPin && lookupPin(entry.session) !== entry.pin) {
+      sessions.delete(cookie);
+      return null;
+    }
+    return entry.session;
+  }
   async function current(cookie) {
-    prune(); const session = sessions.get(cookie); if (!session) return null;
-    const { state, account, rules } = await authority(verifiedState, networkId, session.accountId, session.publicKey);
-    if (!account || String(account.auth_epoch) !== session.authEpoch
-      || signInRefusal({ account, security: rules, publicKey: session.publicKey, nowElapsedMicros: securityNowOf(state) })
-      || frozen(state, session.accountId)) { sessions.delete(cookie); return null; }
-    return { session, account, height: String(state.height) };
+    prune(); const active = sessions.get(cookie)?.session; if (!active) return null;
+    const { state, account, rules } = await authority(verifiedState, networkId, active.accountId, active.publicKey);
+    // Recheck local policy after the asynchronous chain read, including a rotation during the read.
+    if (session(cookie) !== active || !account || String(account.auth_epoch) !== active.authEpoch
+      || signInRefusal({ account, security: rules, publicKey: active.publicKey, nowElapsedMicros: securityNowOf(state) })
+      || frozen(state, active.accountId)) { sessions.delete(cookie); return null; }
+    return { session: active, account, height: String(state.height) };
   }
   function logout(cookie) { sessions.delete(cookie); }
   function checkCsrf(session, csrf) { if (!equal(session.csrf, csrf)) fail('Invalid session CSRF token'); }

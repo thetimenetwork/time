@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import {validateRelease,releaseEngine} from '../deploy/lib.mjs';
 
 export const CLIENT_FILES = [
+ // The server imports this only when an application requires post-quantum login proofs.
+ 'client-v4/pqc-lab.mjs',
  // account-security.mjs and own-node.mjs: imported by server-auth.mjs and server.mjs; callers.mjs (who a caller is, for the limits): by server.mjs. Changes the distribution identity only, never the native release identity.
  'client-v4/server.mjs','client-v4/server-auth.mjs','client-v4/account-security.mjs','client-v4/own-node.mjs','client-v4/order-store.mjs','client-v4/blog-store.mjs','client-v4/callers.mjs','client-v4/archive.mjs','client-v4/certified-view.mjs','client-v4/light-client.mjs','client-v4/proof-verifier.mjs','client-v4/time-sdk.js','client-v4/external-signer.mjs','client-v4/checkpoint-refresh.mjs','client-v4/README.md','client-v4/nginx.example.conf',
  // The public API (deploy/api/README.md) and the security watch (deploy/watch/README.md), whose webhook, lock and log code the API uses. The same rule: distribution identity only.

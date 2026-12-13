@@ -9,6 +9,10 @@ Two marks are used:
 
 "Not yet run on real devices" means that it ran in tests and in Chrome with its virtual authenticator only: no phone, no Windows Hello or Touch ID, no Safari or Firefox.
 
+## 13 December 2026, second publication of the day: reproducible wallet verifier metadata
+
+The first publication used a prebuilt binding generator. Two local builds agreed, but the Linux CI build used the generator installed from the locked package and recorded a shorter version string. The corrected `web-v4/shared/verifier/timecurrency_verifier_v4_bg.wasm` uses that same installation method. Only the `producers` section changed. The other twelve sections, including the executable code, are byte-for-byte identical. The file hash changed, so refresh any local copy and its integrity record together. The build instructions in `README.md` explain how to reproduce it.
+
 ## 13 December 2026: post-quantum signatures on a new laboratory network
 
 **Rule change for new laboratory networks only.** A V5 node built with `pqc-lab` can start a fresh Laboratory chain that requires Ed25519, ML-DSA-87 and SLH-DSA-SHA2-256s together for account actions. The genesis must enable protected registration and commit to a pair of post-quantum keys for each initial account. The feature alone changes no existing network. The public test network, browser wallet and validator votes keep their existing signatures. See [the design and test instructions](docs/design/post-quantum.md).

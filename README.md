@@ -90,6 +90,8 @@ node --test tools/licenses.test.mjs tools/export-public.test.mjs tools/build-ver
 
 `node tools/build-verifier.mjs --check` rebuilds the compiled verifier and compares it, byte for byte, with the copy in `web-v4/shared/verifier`. The `.wasm` file is compared on Linux x86-64 only, where the committed copy is built. On another system the list prints this check as `PASSED IN PART` and says what it left out.
 
+For the Linux reference build, install the CLI with `cargo install wasm-bindgen-cli --version 0.2.130 --locked` in a clean tool directory on the pinned Rust toolchain. Match the version in `verifier-v4/Cargo.lock` when updating. Use the Cargo-installed executable for both the build and the check. A prebuilt CLI for the same version can append its Git revision to the WebAssembly `producers` section. That changes the file's hash even when every instruction is identical.
+
 The files under `web-v4/wallet/tests/` are not part of these suites: they drive a real browser against a running local network.
 
 `.github/workflows/ci.yml` runs all of the above on Linux, through the list.
